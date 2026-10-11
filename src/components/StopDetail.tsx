@@ -1,0 +1,127 @@
+import type { Departure, Route, Stop } from "../lib/api";
+import { PRODUCT_META, formatDistance, formatDuration, primaryProduct } from "../lib/products";
+
+function timeLabel(d: Departure) {
+  const iso = d.when ?? d.plannedWhen;
+  if (!iso) return "–";
+  const dt = new Date(iso);
+  const diff = Math.round((dt.getTime() - Date.now()) / 60000);
+  const hhmm = dt.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+  if (diff <= 0) return `jetzt · ${hhmm}`;
+  if (diff < 60) return `${diff} Min · ${hhmm}`;
+  return hhmm;
+}
+
+export default function StopDetail({
+  stop,
+  route,
+  loadingRoute,
+  departures,
+  loadingDepartures,
+  departureError,
+  onClose,
+}: {
+  stop: Stop;
+  route: Route | null;
+  loadingRoute: boolean;
+  departures: Departure[];
+  loadingDepartures: boolean;
+  departureError: string | null;
+  onClose: () => void;
+}) {
+  const meta = PRODUCT_META[primaryProduct(stop.products)];
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="flex items-start gap-3 border-b border-slate-100 p-4">
+        <div
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white"
+          style={{ backgroundColor: meta.color }}
+        >
+          {meta.symbol}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[15px] font-semibold text-slate-900">{stop.name}</p>
+          <p className="text-xs text-slate-500">
+            {stop.products.map((p) => PRODUCT_META[p].label).join(" · ")}
+          </p>
+        </div>
+        <button
+          onClick={onClose}
+          className="rounded-lg px-2 py-1 text-xs font-medium text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+          aria-label="Schließen"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div className="grid grid-cols-3 divide-x divide-slate-100 border-b border-slate-100 bg-slate-50/60 text-center">
+        <div className="px-2 py-3">
+          <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">Fußweg</p>
+          <p className="text-sm font-semibold text-slate-900">
+            {loadingRoute ? "…" : route ? formatDistance(route.distance) : "–"}
+          </p>
+        </div>
+        <div className="px-2 py-3">
+          <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">Dauer</p>
+          <p className="text-sm font-semibold text-slate-900">
+            {loadingRoute ? "…" : route ? formatDuration(route.duration) : "–"}
+          </p>
+        </div>
+        <div className="px-2 py-3">
+          <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">Luftlinie</p>
+          <p className="text-sm font-semibold text-slate-900">{formatDistance(stop.distance)}</p>
+        </div>
+      </div>
+
+      {route?.fallback && (
+        <p className="border-b border-amber-100 bg-amber-50 px-4 py-2 text-[11px] text-amber-700">
+          Routing-Dienst nicht erreichbar – Luftlinie wird angezeigt.
+        </p>
+      )}
+
+      <div className="p-4">
+        <div className="mb-2 flex items-center justify-between">
+          <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            Nächste Abfahrten
+          </h4>
+          {loadingDepartures && <span className="text-[11px] text-slate-400">lädt…</span>}
+        </div>
+
+        {departureError && !loadingDepartures && (
+          <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
+            {departureError}
+          </p>
+        )}
+
+        {!departureError && !loadingDepartures && departures.length === 0 && (
+          <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
+            Keine Abfahrten in den nächsten 45 Minuten gefunden.
+          </p>
+        )}
+
+        <ul className="max-h-64 space-y-1.5 overflow-y-auto pr-1">
+          {departures.map((d, i) => (
+            <li key={i} className="flex items-center gap-2.5 text-sm">
+              <span
+                className="w-12 shrink-0 truncate rounded px-1.5 py-[3px] text-center text-[11px] font-bold text-white"
+                style={{
+                  backgroundColor: d.product ? PRODUCT_META[d.product].color : "#64748b",
+                }}
+              >
+                {d.line}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-slate-700">{d.direction}</span>
+              <span className="shrink-0 text-right text-xs font-medium text-slate-900">
+                {timeLabel(d)}
+                {d.delay != null && d.delay > 0 && (
+                  <span className="ml-1 text-rose-600">+{d.delay}</span>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
