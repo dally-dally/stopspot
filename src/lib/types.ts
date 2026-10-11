@@ -33,7 +33,7 @@ export interface Stop extends GeoPoint {
   lines: string[];
 }
 
-export type StopSource = "bvg" | "osm";
+export type StopSource = "bvg" | "vbb" | "osm";
 
 export interface Departure {
   line: string;

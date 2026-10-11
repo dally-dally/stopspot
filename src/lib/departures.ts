@@ -26,9 +26,12 @@ export function parseDepartures(data: BvgDeparture[] | { departures?: BvgDepartu
   );
 }
 
-/** Haltestellen aus dem OSM-Fallback haben keine HAFAS-ID und damit keine Live-Daten. */
+/**
+ * Live-Abfahrten gibt es nur für HAFAS-IDs (900xxxxxx). Haltestellen aus dem OSM-Fallback
+ * („osm-…“) und VBB-Haltestellen ohne HAFAS-ID („vbb-…“) haben keine.
+ */
 export function hasLiveDepartures(stopId: string): boolean {
-  return !stopId.startsWith("osm-");
+  return /^9\d{8}$/.test(stopId);
 }
 
 export async function getDepartures(stopId: string, signal?: AbortSignal): Promise<Departure[]> {

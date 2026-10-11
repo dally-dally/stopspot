@@ -2,9 +2,8 @@ import { useEffect, useState } from "react";
 import type { StopsProgress } from "../lib/stops";
 
 const MESSAGES: Record<StopsProgress | "start", string> = {
-  start: "Suche Haltestellen in der Nähe…",
-  "bvg-slow": "BVG antwortet langsam – frage parallel OpenStreetMap ab…",
-  "bvg-down": "BVG-Daten nicht erreichbar – lade aus OpenStreetMap…",
+  start: "Frage BVG-Live-Daten ab…",
+  "vbb-unavailable": "Haltestellendaten nicht ladbar – frage OpenStreetMap ab…",
   "osm-busy": "OpenStreetMap ist ausgelastet – neuer Versuch…",
 };
 

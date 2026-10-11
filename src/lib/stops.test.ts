@@ -64,7 +64,7 @@ describe("parseBvgStops", () => {
       {
         type: "stop",
         id: "900100003",
-        name: "S+U Alexanderplatz",
+        name: "S+U Alexanderplatz Bhf (Berlin)",
         distance: 120,
         location: { latitude: 52.521, longitude: 13.411 },
         products: { suburban: true, subway: true, bus: false },
@@ -76,7 +76,7 @@ describe("parseBvgStops", () => {
     expect(stops).toEqual([
       {
         id: "900100003",
-        name: "S+U Alexanderplatz",
+        name: "S+U Alexanderplatz Bhf",
         lat: 52.521,
         lon: 13.411,
         distance: 120,

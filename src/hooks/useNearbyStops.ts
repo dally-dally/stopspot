@@ -9,6 +9,7 @@ interface Result {
   radius: number;
   stops: Stop[];
   source: StopSource | null;
+  asOf: string | null;
   error: string | null;
 }
 
@@ -18,6 +19,7 @@ export function useNearbyStops(origin: Place | null, radius: number) {
     radius,
     stops: [],
     source: null,
+    asOf: null,
     error: null,
   });
 
@@ -34,12 +36,13 @@ export function useNearbyStops(origin: Place | null, radius: number) {
       signal: ctrl.signal,
       onProgress: (phase) => setProgress({ origin, radius, phase }),
     })
-      .then(({ stops, source }) =>
+      .then(({ stops, source, asOf }) =>
         setResult({
           origin,
           radius,
           stops,
           source,
+          asOf: asOf ?? null,
           error: stops.length
             ? null
             : "Keine Haltestellen im gewählten Umkreis gefunden. Radius vergrößern?",
@@ -52,6 +55,7 @@ export function useNearbyStops(origin: Place | null, radius: number) {
           radius,
           stops: [],
           source: null,
+          asOf: null,
           error: "Haltestellen konnten nicht geladen werden. Bitte erneut versuchen.",
         });
       });
@@ -64,6 +68,7 @@ export function useNearbyStops(origin: Place | null, radius: number) {
     // Während des Ladens bleiben die alten Marker auf der Karte stehen.
     stops: result.stops,
     source: result.source,
+    asOf: result.asOf,
     loading,
     progress:
       loading && progress?.origin === origin && progress.radius === radius ? progress.phase : null,

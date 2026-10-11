@@ -38,5 +38,6 @@ describe("parseDepartures", () => {
 
 it("hat keine Live-Abfahrten für OSM-Haltestellen", () => {
   expect(hasLiveDepartures("osm-123")).toBe(false);
+  expect(hasLiveDepartures("vbb-8010205")).toBe(false);
   expect(hasLiveDepartures("900100003")).toBe(true);
 });

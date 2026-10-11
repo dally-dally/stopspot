@@ -11,6 +11,7 @@ import { useStopDetails } from "./hooks/useStopDetails";
 import { reverseGeocode } from "./lib/geocoding";
 import { PRODUCT_ORDER } from "./lib/products";
 import type { GeoPoint, Place, Product, Stop } from "./lib/types";
+import { cn } from "./utils/cn";
 
 const EXAMPLES = [
   "Alexanderplatz 1",
@@ -68,7 +69,7 @@ export default function App() {
   const toggleFilter = (p: Product) =>
     setFilters((f) => (f.includes(p) ? f.filter((x) => x !== p) : [...f, p]));
 
-  const { stops, source, loading: loadingStops, progress } = nearby;
+  const { stops, source, asOf, loading: loadingStops, progress } = nearby;
   const error = inputError ?? nearby.error;
   const available = PRODUCT_ORDER.filter((p) => stops.some((s) => s.products.includes(p)));
   const visibleStops = filters.length
@@ -172,8 +173,26 @@ export default function App() {
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
                   {visibleStops.length} Haltestellen
                 </p>
-                <p className="text-[10px] text-slate-400">
-                  {source === "bvg" ? "Daten: BVG/VBB" : "Daten: OpenStreetMap"}
+                <p
+                  className="flex items-center gap-1.5 text-[10px] text-slate-400"
+                  title={
+                    source === "bvg"
+                      ? undefined
+                      : "BVG-Schnittstelle nicht erreichbar – es werden Offline-Daten angezeigt"
+                  }
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "h-1.5 w-1.5 rounded-full",
+                      source === "bvg" ? "bg-emerald-500" : "bg-amber-400",
+                    )}
+                  />
+                  {source === "bvg"
+                    ? "Live: BVG"
+                    : source === "vbb"
+                      ? `Offline: VBB-Fahrplan${asOf ? `, Stand ${new Date(asOf).toLocaleDateString("de-DE")}` : ""}`
+                      : "Offline: OpenStreetMap"}
                 </p>
               </div>
               <StopList stops={visibleStops} selected={selected} onSelect={setSelected} />
@@ -182,8 +201,8 @@ export default function App() {
         </div>
 
         <footer className="border-t border-slate-100 px-5 py-2 text-[10px] leading-relaxed text-slate-400">
-          Karten © OpenStreetMap-Mitwirkende &amp; CARTO · Geocoding: Nominatim, Photon ·
-          Routing: OSRM · Abfahrten: v6.bvg.transport.rest
+          Karten © OpenStreetMap-Mitwirkende &amp; CARTO · Haltestellen: VBB (CC BY 4.0) ·
+          Geocoding: Nominatim, Photon · Routing: OSRM · Abfahrten: v6.bvg.transport.rest
         </footer>
       </aside>
 

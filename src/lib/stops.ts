@@ -1,17 +1,18 @@
 import { haversine } from "./geo";
-import { hedge } from "./hedge";
 import { fetchJson, HttpError, isAbortError } from "./http";
 import type { GeoPoint, Product, Stop, StopSource } from "./types";
+import { loadVbbStops, nearbyVbbStops } from "./vbbStops";
 
-const MAX_STOPS = 40;
+/** Obergrenze für Liste und Karte. Bei 3 km Umkreis sind es in Berlin bis ~200 Haltestellen. */
+const MAX_STOPS = 300;
 const MAX_LINES = 14;
 
-/** Antwortet die BVG-API nicht so schnell, wird OpenStreetMap parallel gefragt. */
-const BVG_HEAD_START_MS = 1500;
+/** So lange wird auf die BVG-Schnittstelle gewartet, danach gelten die Offline-Daten. */
+export const BVG_TIMEOUT_MS = 3000;
 
 /**
- * Nach einem Fehler wird die BVG-API so lange übersprungen (sie hängt oft bis zum
- * Timeout). In sessionStorage, damit es auch nach einem Reload gilt.
+ * Nach einem Fehler wird die BVG-Schnittstelle so lange übersprungen, damit nicht jede
+ * Suche erneut auf den Timeout wartet. In sessionStorage, damit es einen Reload übersteht.
  */
 const BVG_COOLDOWN_MS = 2 * 60_000;
 const BVG_COOLDOWN_KEY = "bvg-unavailable-until";
@@ -40,8 +41,7 @@ function markBvgUnavailable() {
 
 /** Zwischenstände für die Ladeanzeige. */
 export type StopsProgress =
-  | "bvg-slow" // BVG antwortet langsam, OSM läuft parallel
-  | "bvg-down" // BVG nicht erreichbar, nur OSM
+  | "vbb-unavailable" // Offline-Datei nicht ladbar, Fallback auf OSM
   | "osm-busy"; // Overpass ausgelastet, zweiter Versuch
 
 /* ------------------------------------------------------------------- BVG */
@@ -83,7 +83,8 @@ export function parseBvgStops(center: GeoPoint, data: BvgLocation[]): Stop[] {
     ];
     stops.push({
       id: String(d.id),
-      name: d.name,
+      // wie in den Offline-Daten ohne redundanten Ortszusatz
+      name: d.name.replace(/\s*\(Berlin\)/, ""),
       lat,
       lon,
       distance: typeof d.distance === "number" ? d.distance : haversine(center, { lat, lon }),
@@ -98,7 +99,7 @@ async function stopsFromBvg(center: GeoPoint, radius: number, signal?: AbortSign
   const url =
     `https://v6.bvg.transport.rest/locations/nearby?latitude=${center.lat}` +
     `&longitude=${center.lon}&results=${MAX_STOPS}&distance=${radius}&linesOfStops=true&pretty=false`;
-  const data = await fetchJson<BvgLocation[]>(url, { signal, timeout: 8000 });
+  const data = await fetchJson<BvgLocation[]>(url, { signal, timeout: BVG_TIMEOUT_MS });
   return parseBvgStops(center, data);
 }
 
@@ -215,40 +216,40 @@ function sortStops(stops: Stop[]): Stop[] {
   return [...stops].sort((a, b) => a.distance - b.distance).slice(0, MAX_STOPS);
 }
 
-class EmptyResultError extends Error {}
+type StopsResult = { stops: Stop[]; source: StopSource; asOf?: string };
 
-type StopsResult = { stops: Stop[]; source: StopSource };
-
+/**
+ * 1. BVG-Schnittstelle (live), max. BVG_TIMEOUT_MS.
+ * 2. Kein Treffer, Fehler oder Timeout → mitgelieferte VBB-Fahrplandaten (offline, sofort).
+ * 3. Nur falls die Offline-Datei nicht lädt → OpenStreetMap über Overpass.
+ */
 export async function findStops(
   center: GeoPoint,
   radius: number,
   { signal, onProgress }: { signal?: AbortSignal; onProgress?: (p: StopsProgress) => void } = {},
 ): Promise<StopsResult> {
-  const fromOsm = async (): Promise<StopsResult> => {
-    const stops = await stopsFromOverpass(center, radius, signal, () => onProgress?.("osm-busy"));
-    return { stops: sortStops(stops), source: "osm" };
-  };
-
-  if (bvgCoolingDown()) {
-    onProgress?.("bvg-down");
-    return fromOsm();
-  }
-
-  const fromBvg = async (): Promise<StopsResult> => {
+  if (!bvgCoolingDown()) {
     try {
       const stops = await stopsFromBvg(center, radius, signal);
-      // Leeres Ergebnis ist kein Ausfall – aber OSM findet evtl. noch etwas.
-      if (!stops.length) throw new EmptyResultError();
-      return { stops: sortStops(stops), source: "bvg" };
+      if (stops.length) return { stops: sortStops(stops), source: "bvg" };
     } catch (e) {
-      if (!isAbortError(e) && !(e instanceof EmptyResultError)) markBvgUnavailable();
-      throw e;
+      if (isAbortError(e)) throw e;
+      markBvgUnavailable();
     }
-  };
+  }
 
-  return hedge(fromBvg, fromOsm, {
-    delayMs: BVG_HEAD_START_MS,
-    signal,
-    onFallback: (reason) => onProgress?.(reason === "slow" ? "bvg-slow" : "bvg-down"),
-  });
+  try {
+    const data = await loadVbbStops();
+    signal?.throwIfAborted();
+    return {
+      stops: nearbyVbbStops(data.stops, center, radius, MAX_STOPS),
+      source: "vbb",
+      asOf: data.generated,
+    };
+  } catch (e) {
+    if (isAbortError(e)) throw e;
+    onProgress?.("vbb-unavailable");
+  }
+  const stops = await stopsFromOverpass(center, radius, signal, () => onProgress?.("osm-busy"));
+  return { stops: sortStops(stops), source: "osm" };
 }
