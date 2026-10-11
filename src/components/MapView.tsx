@@ -12,10 +12,33 @@ import {
 } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import type { GeoPoint, Place, Route, Stop } from "../lib/api";
+import type { GeoPoint, Place, Route, Stop } from "../lib/types";
 import { PRODUCT_META, primaryProduct } from "../lib/products";
 
 const BERLIN: [number, number] = [52.5208, 13.4095];
+
+const OSM_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+
+// CARTO liefert ohne Key nur ein „API KEY REQUIRED“-Platzhalterbild.
+const CARTO_KEY = import.meta.env.VITE_MAP_API_KEY;
+const TILES = CARTO_KEY
+  ? {
+      url: `https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(CARTO_KEY)}`,
+      attribution: `${OSM_ATTRIBUTION} &copy; <a href="https://carto.com/attributions">CARTO</a>`,
+      maxZoom: 20,
+    }
+  : {
+      url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      attribution: OSM_ATTRIBUTION,
+      maxZoom: 19,
+    };
+
+if (!CARTO_KEY) {
+  console.warn(
+    "VITE_MAP_API_KEY ist nicht gesetzt – es werden OSM-Standardkacheln statt CARTO Voyager genutzt. Siehe README.",
+  );
+}
 
 function stopIcon(stop: Stop, active: boolean) {
   const p = primaryProduct(stop.products);
@@ -46,28 +69,16 @@ const originIcon = L.divIcon({
     </div>`,
 });
 
-function Controller({
-  origin,
-  route,
-  focus,
-}: {
-  origin: Place | null;
-  route: Route | null;
-  focus: Stop | null;
-}) {
+function Controller({ origin, route }: { origin: Place | null; route: Route | null }) {
   const map = useMap();
 
   useEffect(() => {
     if (route && route.coords.length > 1) {
-      map.fitBounds(L.latLngBounds(route.coords as [number, number][]), {
-        padding: [70, 70],
-        maxZoom: 17,
-      });
+      map.fitBounds(L.latLngBounds(route.coords), { padding: [70, 70], maxZoom: 17 });
     } else if (origin) {
       map.flyTo([origin.lat, origin.lon], 15, { duration: 0.9 });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [origin?.id, route?.coords.length, focus?.id]);
+  }, [map, origin, route]);
 
   return null;
 }
@@ -107,6 +118,7 @@ export default function MapView({
           icon={stopIcon(s, selected?.id === s.id)}
           zIndexOffset={selected?.id === s.id ? 1000 : 0}
           eventHandlers={{ click: () => onSelect(s) }}
+          title={s.name}
         >
           <Tooltip direction="top" offset={[0, -16]} opacity={1}>
             <span className="text-[12px] font-semibold">{s.name}</span>
@@ -125,11 +137,7 @@ export default function MapView({
       className="h-full w-full bg-slate-200"
       preferCanvas
     >
-      <TileLayer
-        url={`https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${import.meta.env.VITE_MAP_API_KEY}`}
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-        maxZoom={20}
-      />
+      <TileLayer url={TILES.url} attribution={TILES.attribution} maxZoom={TILES.maxZoom} />
       <ZoomControl position="bottomright" />
       <ClickHandler onPick={onPick} />
       {origin && (
@@ -167,7 +175,7 @@ export default function MapView({
         </>
       )}
       {markers}
-      <Controller origin={origin} route={route} focus={selected} />
+      <Controller origin={origin} route={route} />
     </MapContainer>
   );
 }

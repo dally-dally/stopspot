@@ -1,4 +1,4 @@
-import type { Departure, Route, Stop } from "../lib/api";
+import type { Departure, Route, Stop } from "../lib/types";
 import { PRODUCT_META, formatDistance, formatDuration, primaryProduct } from "../lib/products";
 
 function timeLabel(d: Departure) {
@@ -32,9 +32,13 @@ export default function StopDetail({
   const meta = PRODUCT_META[primaryProduct(stop.products)];
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <section
+      aria-label={`Details zu ${stop.name}`}
+      className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+    >
       <div className="flex items-start gap-3 border-b border-slate-100 p-4">
         <div
+          aria-hidden
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white"
           style={{ backgroundColor: meta.color }}
         >
@@ -122,6 +126,6 @@ export default function StopDetail({
           ))}
         </ul>
       </div>
-    </div>
+    </section>
   );
 }

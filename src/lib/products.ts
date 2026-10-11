@@ -1,4 +1,4 @@
-import type { Product } from "./api";
+import type { Product } from "./types";
 
 export const PRODUCT_META: Record<
   Product,

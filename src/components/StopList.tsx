@@ -1,4 +1,4 @@
-import type { Stop } from "../lib/api";
+import type { Stop } from "../lib/types";
 import { PRODUCT_META, PRODUCT_ORDER, formatDistance, walkMinutes } from "../lib/products";
 import { cn } from "../utils/cn";
 
@@ -36,6 +36,7 @@ export default function StopList({
           <li key={stop.id}>
             <button
               onClick={() => onSelect(stop)}
+              aria-pressed={active}
               className={cn(
                 "group w-full rounded-xl border p-3 text-left transition",
                 active
