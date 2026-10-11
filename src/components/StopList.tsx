@@ -37,6 +37,7 @@ export default function StopList({
             <button
               onClick={() => onSelect(stop)}
               aria-pressed={active}
+              data-stop-id={stop.id}
               className={cn(
                 "group w-full rounded-xl border p-3 text-left transition",
                 active

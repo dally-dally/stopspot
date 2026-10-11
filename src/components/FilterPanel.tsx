@@ -35,7 +35,7 @@ export default function FilterPanel({
               onClick={() => onRadius(r)}
               aria-pressed={radius === r}
               className={cn(
-                "rounded-lg px-2.5 py-1 text-[11px] font-semibold transition",
+                "rounded-lg px-2.5 py-1 text-[11px] font-semibold transition max-lg:min-h-11 max-lg:min-w-12 max-lg:px-2 max-lg:text-xs",
                 radius === r
                   ? "bg-blue-600 text-white shadow-sm"
                   : "bg-slate-100 text-slate-600 hover:bg-slate-200",
@@ -57,7 +57,7 @@ export default function FilterPanel({
                 onClick={() => onToggleFilter(p)}
                 aria-pressed={on}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition",
+                  "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition max-lg:min-h-11 max-lg:px-3.5 max-lg:text-xs",
                   on
                     ? "border-transparent text-white shadow-sm"
                     : "border-slate-200 bg-white text-slate-600 hover:border-slate-300",
@@ -76,7 +76,7 @@ export default function FilterPanel({
           {filters.length > 0 && (
             <button
               onClick={onResetFilters}
-              className="rounded-full px-2 py-1 text-[11px] text-slate-400 underline-offset-2 hover:underline"
+              className="rounded-full px-2 py-1 text-[11px] text-slate-400 underline-offset-2 hover:underline max-lg:min-h-11 max-lg:px-3 max-lg:text-xs"
             >
               zurücksetzen
             </button>
