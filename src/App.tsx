@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import FilterPanel from "./components/FilterPanel";
+import { LoadingStatus, MapLoadingBar } from "./components/LoadingStatus";
 import MapView from "./components/MapView";
 import SearchBox from "./components/SearchBox";
 import StopDetail from "./components/StopDetail";
@@ -67,7 +68,7 @@ export default function App() {
   const toggleFilter = (p: Product) =>
     setFilters((f) => (f.includes(p) ? f.filter((x) => x !== p) : [...f, p]));
 
-  const { stops, source, loading: loadingStops } = nearby;
+  const { stops, source, loading: loadingStops, progress } = nearby;
   const error = inputError ?? nearby.error;
   const available = PRODUCT_ORDER.filter((p) => stops.some((s) => s.products.includes(p)));
   const visibleStops = filters.length
@@ -157,7 +158,8 @@ export default function App() {
           )}
 
           {loadingStops && (
-            <div className="space-y-2" role="status" aria-label="Haltestellen werden geladen">
+            <div className="space-y-2">
+              <LoadingStatus key={`${origin?.id}|${radius}`} progress={progress} />
               {[0, 1, 2, 3, 4].map((i) => (
                 <div key={i} className="h-[72px] animate-pulse rounded-xl bg-slate-100" />
               ))}
@@ -196,6 +198,7 @@ export default function App() {
           onSelect={setSelected}
           onPick={pickOnMap}
         />
+        {loadingStops && <MapLoadingBar />}
         <div className="pointer-events-none absolute left-3 top-3 z-[1000] rounded-xl bg-white/90 px-3 py-2 text-[11px] font-medium text-slate-600 shadow-md backdrop-blur">
           Tipp: Klick auf die Karte setzt den Startpunkt
         </div>

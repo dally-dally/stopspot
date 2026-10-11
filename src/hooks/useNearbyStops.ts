@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { isAbortError } from "../lib/http";
-import { findStops } from "../lib/stops";
+import { findStops, type StopsProgress } from "../lib/stops";
 import type { Place, Stop, StopSource } from "../lib/types";
 
 interface Result {
@@ -21,10 +21,19 @@ export function useNearbyStops(origin: Place | null, radius: number) {
     error: null,
   });
 
+  const [progress, setProgress] = useState<{
+    origin: Place | null;
+    radius: number;
+    phase: StopsProgress;
+  } | null>(null);
+
   useEffect(() => {
     if (!origin) return;
     const ctrl = new AbortController();
-    findStops(origin, radius, ctrl.signal)
+    findStops(origin, radius, {
+      signal: ctrl.signal,
+      onProgress: (phase) => setProgress({ origin, radius, phase }),
+    })
       .then(({ stops, source }) =>
         setResult({
           origin,
@@ -50,11 +59,14 @@ export function useNearbyStops(origin: Place | null, radius: number) {
   }, [origin, radius]);
 
   const current = result.origin === origin && result.radius === radius;
+  const loading = origin !== null && !current;
   return {
     // Während des Ladens bleiben die alten Marker auf der Karte stehen.
     stops: result.stops,
     source: result.source,
-    loading: origin !== null && !current,
+    loading,
+    progress:
+      loading && progress?.origin === origin && progress.radius === radius ? progress.phase : null,
     error: current ? result.error : null,
   };
 }

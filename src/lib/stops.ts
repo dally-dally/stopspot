@@ -1,13 +1,48 @@
 import { haversine } from "./geo";
+import { hedge } from "./hedge";
 import { fetchJson, HttpError, isAbortError } from "./http";
 import type { GeoPoint, Product, Stop, StopSource } from "./types";
 
 const MAX_STOPS = 40;
 const MAX_LINES = 14;
 
-/** Nach einem Fehler wird die BVG-API so lange übersprungen (sie hängt oft bis zum Timeout). */
+/** Antwortet die BVG-API nicht so schnell, wird OpenStreetMap parallel gefragt. */
+const BVG_HEAD_START_MS = 1500;
+
+/**
+ * Nach einem Fehler wird die BVG-API so lange übersprungen (sie hängt oft bis zum
+ * Timeout). In sessionStorage, damit es auch nach einem Reload gilt.
+ */
 const BVG_COOLDOWN_MS = 2 * 60_000;
+const BVG_COOLDOWN_KEY = "bvg-unavailable-until";
 let bvgUnavailableUntil = 0;
+
+function bvgCoolingDown(): boolean {
+  try {
+    bvgUnavailableUntil = Math.max(
+      bvgUnavailableUntil,
+      Number(sessionStorage.getItem(BVG_COOLDOWN_KEY)) || 0,
+    );
+  } catch {
+    // sessionStorage nicht verfügbar (z. B. privater Modus) – nur im Speicher merken
+  }
+  return Date.now() < bvgUnavailableUntil;
+}
+
+function markBvgUnavailable() {
+  bvgUnavailableUntil = Date.now() + BVG_COOLDOWN_MS;
+  try {
+    sessionStorage.setItem(BVG_COOLDOWN_KEY, String(bvgUnavailableUntil));
+  } catch {
+    // siehe oben
+  }
+}
+
+/** Zwischenstände für die Ladeanzeige. */
+export type StopsProgress =
+  | "bvg-slow" // BVG antwortet langsam, OSM läuft parallel
+  | "bvg-down" // BVG nicht erreichbar, nur OSM
+  | "osm-busy"; // Overpass ausgelastet, zweiter Versuch
 
 /* ------------------------------------------------------------------- BVG */
 
@@ -117,7 +152,12 @@ interface OverpassElement {
   tags?: Record<string, string>;
 }
 
-async function stopsFromOverpass(center: GeoPoint, radius: number, signal?: AbortSignal) {
+async function stopsFromOverpass(
+  center: GeoPoint,
+  radius: number,
+  signal?: AbortSignal,
+  onBusy?: () => void,
+) {
   const around = `around:${radius},${center.lat},${center.lon}`;
   const q = `[out:json][timeout:25];
 (
@@ -141,6 +181,7 @@ out body 120;`;
   } catch (e) {
     // 429/504 = Server ausgelastet – ein zweiter Versuch klappt oft.
     if (!(e instanceof HttpError && (e.status === 429 || e.status === 504))) throw e;
+    onBusy?.();
     await new Promise((r) => setTimeout(r, 1500));
     signal?.throwIfAborted();
     data = await request();
@@ -174,20 +215,40 @@ function sortStops(stops: Stop[]): Stop[] {
   return [...stops].sort((a, b) => a.distance - b.distance).slice(0, MAX_STOPS);
 }
 
+class EmptyResultError extends Error {}
+
+type StopsResult = { stops: Stop[]; source: StopSource };
+
 export async function findStops(
   center: GeoPoint,
   radius: number,
-  signal?: AbortSignal,
-): Promise<{ stops: Stop[]; source: StopSource }> {
-  if (Date.now() >= bvgUnavailableUntil) {
+  { signal, onProgress }: { signal?: AbortSignal; onProgress?: (p: StopsProgress) => void } = {},
+): Promise<StopsResult> {
+  const fromOsm = async (): Promise<StopsResult> => {
+    const stops = await stopsFromOverpass(center, radius, signal, () => onProgress?.("osm-busy"));
+    return { stops: sortStops(stops), source: "osm" };
+  };
+
+  if (bvgCoolingDown()) {
+    onProgress?.("bvg-down");
+    return fromOsm();
+  }
+
+  const fromBvg = async (): Promise<StopsResult> => {
     try {
       const stops = await stopsFromBvg(center, radius, signal);
-      if (stops.length) return { stops: sortStops(stops), source: "bvg" };
+      // Leeres Ergebnis ist kein Ausfall – aber OSM findet evtl. noch etwas.
+      if (!stops.length) throw new EmptyResultError();
+      return { stops: sortStops(stops), source: "bvg" };
     } catch (e) {
-      if (isAbortError(e)) throw e;
-      bvgUnavailableUntil = Date.now() + BVG_COOLDOWN_MS;
+      if (!isAbortError(e) && !(e instanceof EmptyResultError)) markBvgUnavailable();
+      throw e;
     }
-  }
-  const stops = await stopsFromOverpass(center, radius, signal);
-  return { stops: sortStops(stops), source: "osm" };
+  };
+
+  return hedge(fromBvg, fromOsm, {
+    delayMs: BVG_HEAD_START_MS,
+    signal,
+    onFallback: (reason) => onProgress?.(reason === "slow" ? "bvg-slow" : "bvg-down"),
+  });
 }

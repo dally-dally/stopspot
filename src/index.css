@@ -41,3 +41,20 @@ body {
 .leaflet-bar a {
   border-radius: 8px !important;
 }
+
+@keyframes loadingBar {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="loadingBar"] {
+    animation: none !important;
+    width: 100%;
+    opacity: 0.6;
+  }
+}
