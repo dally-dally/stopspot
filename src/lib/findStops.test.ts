@@ -32,6 +32,9 @@ const load = async () => {
 describe("findStops", () => {
   let fetchMock: ReturnType<typeof vi.fn>;
   beforeEach(() => {
+    // Die BVG-Sperre liegt auch in sessionStorage; das gibt es ab Node 25 global und
+    // überlebt vi.resetModules().
+    globalThis.sessionStorage?.clear();
     fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
   });
