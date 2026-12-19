@@ -89,8 +89,11 @@ export default function App() {
               🚇
             </div>
             <div>
-              <h1 className="text-lg font-semibold tracking-tight text-slate-900">
-                ÖPNV-Finder Berlin
+              <h1 className="flex items-baseline gap-2 text-lg font-semibold tracking-tight text-slate-900">
+                StopSpot
+                <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium tracking-normal text-slate-500">
+                  Berlin
+                </span>
               </h1>
               <p className="text-xs text-slate-500">
                 Adresse eingeben – nächste Bus- &amp; Bahnhaltestellen mit Fußweg

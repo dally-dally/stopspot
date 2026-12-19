@@ -1,4 +1,4 @@
-# ÖPNV-Finder Berlin
+# StopSpot
 
 Adresse in Berlin eingeben (oder auf die Karte klicken) und die nächsten U-Bahn-, S-Bahn-,
 Tram- und Bushaltestellen sehen – mit Fußweg-Route und Live-Abfahrten.
