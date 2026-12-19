@@ -3,7 +3,7 @@ import FilterPanel from "./components/FilterPanel";
 import { MapLoadingBar } from "./components/LoadingStatus";
 import MapView from "./components/MapView";
 import MobileLayout from "./components/MobileLayout";
-import { EmptyState, ErrorBox, LoadingSkeleton, SourceLabel } from "./components/Results";
+import { CREDITS, EmptyState, ErrorBox, LoadingSkeleton, SourceLabel } from "./components/Results";
 import SearchBox from "./components/SearchBox";
 import StopDetail from "./components/StopDetail";
 import StopList from "./components/StopList";
@@ -191,8 +191,7 @@ export default function App() {
         </div>
 
         <footer className="border-t border-slate-100 px-5 py-2 text-[10px] leading-relaxed text-slate-400">
-          Karten © OpenStreetMap-Mitwirkende &amp; CARTO · Haltestellen: VBB (CC BY 4.0) ·
-          Geocoding: Nominatim, Photon · Routing: OSRM · Abfahrten: v6.bvg.transport.rest
+          {CREDITS}
         </footer>
       </aside>
 

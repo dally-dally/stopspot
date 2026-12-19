@@ -45,6 +45,18 @@ body {
   border-radius: 8px !important;
 }
 
+/* MapLibre: Tooltip und Nachweis wie bei Leaflet */
+.stop-tooltip .maplibregl-popup-content {
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18);
+  padding: 4px 8px;
+  font: inherit;
+}
+
+.maplibregl-ctrl-attrib {
+  font-size: 10px;
+}
+
 @keyframes loadingBar {
   0% {
     transform: translateX(-100%);

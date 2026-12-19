@@ -2,6 +2,7 @@ import type { StopsProgress } from "../lib/stops";
 import type { StopSource } from "../lib/types";
 import { cn } from "../utils/cn";
 import { LoadingStatus } from "./LoadingStatus";
+import { MAP_CREDIT } from "./map/attribution";
 
 /** Herkunft der Haltestellen: grün „Live: BVG“, gelb „Offline: …“. */
 export function SourceLabel({
@@ -84,4 +85,4 @@ export function LoadingSkeleton({
 }
 
 export const CREDITS =
-  "Karten © OpenStreetMap-Mitwirkende & CARTO · Haltestellen: VBB (CC BY 4.0) · Geocoding: Nominatim, Photon · Routing: OSRM · Abfahrten: v6.bvg.transport.rest";
+  `Karten © ${MAP_CREDIT} · Haltestellen: VBB (CC BY 4.0) · Geocoding: Nominatim, Photon · Routing: OSRM · Abfahrten: v6.bvg.transport.rest`;
