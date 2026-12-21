@@ -9,6 +9,8 @@ export interface BvgDeparture {
   plannedWhen?: string | null;
   delay?: number | null;
   platform?: string | null;
+  /** Fahrt fällt aus; „when“ ist dann null, „plannedWhen“ bleibt gesetzt */
+  cancelled?: boolean;
 }
 
 export function parseDepartures(data: BvgDeparture[] | { departures?: BvgDeparture[] }) {
@@ -22,8 +24,31 @@ export function parseDepartures(data: BvgDeparture[] | { departures?: BvgDepartu
       plannedWhen: d.plannedWhen ?? null,
       delay: typeof d.delay === "number" ? Math.round(d.delay / 60) : null,
       platform: d.platform ?? null,
+      cancelled: d.cancelled === true,
     }),
   );
+}
+
+function departureTime(d: Departure): number | null {
+  const iso = d.when ?? d.plannedWhen;
+  return iso ? new Date(iso).getTime() : null;
+}
+
+/** Seit über einer Minute weg – relevant, wenn die Daten gerade nicht aktualisiert werden. */
+export function hasDeparted(d: Departure, now: number): boolean {
+  const time = departureTime(d);
+  return time !== null && time < now - 60_000;
+}
+
+export function departureLabel(d: Departure, now: number): string {
+  const time = departureTime(d);
+  if (time === null) return "–";
+  const hhmm = new Date(time).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+  if (d.cancelled) return hhmm;
+  const diff = Math.round((time - now) / 60_000);
+  if (diff <= 0) return `jetzt · ${hhmm}`;
+  if (diff < 60) return `${diff} Min · ${hhmm}`;
+  return hhmm;
 }
 
 /**

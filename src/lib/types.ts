@@ -43,6 +43,7 @@ export interface Departure {
   plannedWhen: string | null;
   delay: number | null;
   platform: string | null;
+  cancelled: boolean;
 }
 
 export interface Route {

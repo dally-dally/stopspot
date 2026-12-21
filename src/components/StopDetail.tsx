@@ -1,22 +1,16 @@
+import { useNow } from "../hooks/useNow";
+import { departureLabel, hasDeparted } from "../lib/departures";
 import type { Departure, Route, Stop } from "../lib/types";
 import { PRODUCT_META, formatDistance, formatDuration, primaryProduct } from "../lib/products";
 
-function timeLabel(d: Departure) {
-  const iso = d.when ?? d.plannedWhen;
-  if (!iso) return "–";
-  const dt = new Date(iso);
-  const diff = Math.round((dt.getTime() - Date.now()) / 60000);
-  const hhmm = dt.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
-  if (diff <= 0) return `jetzt · ${hhmm}`;
-  if (diff < 60) return `${diff} Min · ${hhmm}`;
-  return hhmm;
-}
+const CLOCK_TICK_MS = 10_000;
 
 export default function StopDetail({
   stop,
   route,
   loadingRoute,
   departures,
+  departuresStale,
   loadingDepartures,
   departureError,
   onClose,
@@ -25,11 +19,14 @@ export default function StopDetail({
   route: Route | null;
   loadingRoute: boolean;
   departures: Departure[];
+  departuresStale: boolean;
   loadingDepartures: boolean;
   departureError: string | null;
   onClose: () => void;
 }) {
   const meta = PRODUCT_META[primaryProduct(stop.products)];
+  const now = useNow(CLOCK_TICK_MS);
+  const upcoming = departures.filter((d) => !hasDeparted(d, now));
 
   return (
     <section
@@ -98,7 +95,15 @@ export default function StopDetail({
           </p>
         )}
 
-        {!departureError && !loadingDepartures && departures.length === 0 && (
+        {departuresStale && (
+          <p className="mb-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700">
+            {upcoming.length > 0
+              ? "Aktualisierung fehlgeschlagen – Zeiten sind evtl. veraltet."
+              : "Live-Abfahrten derzeit nicht verfügbar."}
+          </p>
+        )}
+
+        {!departureError && !departuresStale && !loadingDepartures && upcoming.length === 0 && (
           <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
             Keine Abfahrten in den nächsten 45 Minuten gefunden.
           </p>
@@ -106,7 +111,7 @@ export default function StopDetail({
 
         {/* Mobil scrollt das Sheet als Ganzes – keine verschachtelte Scrollfläche */}
         <ul className="max-h-64 space-y-1.5 overflow-y-auto pr-1 max-lg:max-h-none max-lg:overflow-visible max-lg:pr-0">
-          {departures.map((d, i) => (
+          {upcoming.map((d, i) => (
             <li key={i} className="flex items-center gap-2.5 text-sm">
               <span
                 className="w-12 shrink-0 truncate rounded px-1.5 py-[3px] text-center text-[11px] font-bold text-white"
@@ -118,8 +123,15 @@ export default function StopDetail({
               </span>
               <span className="min-w-0 flex-1 truncate text-slate-700">{d.direction}</span>
               <span className="shrink-0 text-right text-xs font-medium text-slate-900">
-                {timeLabel(d)}
-                {d.delay != null && d.delay > 0 && (
+                {d.cancelled ? (
+                  <>
+                    <s className="text-slate-400">{departureLabel(d, now)}</s>
+                    <span className="ml-1 text-rose-600">fällt aus</span>
+                  </>
+                ) : (
+                  departureLabel(d, now)
+                )}
+                {!d.cancelled && d.delay != null && d.delay > 0 && (
                   <span className="ml-1 text-rose-600">+{d.delay}</span>
                 )}
               </span>
