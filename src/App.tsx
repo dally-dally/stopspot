@@ -1,17 +1,19 @@
 import { useCallback, useRef, useState } from "react";
 import FilterPanel from "./components/FilterPanel";
-import { LoadingStatus, MapLoadingBar } from "./components/LoadingStatus";
+import { MapLoadingBar } from "./components/LoadingStatus";
 import MapView from "./components/MapView";
+import MobileLayout from "./components/MobileLayout";
+import { CREDITS, EmptyState, ErrorBox, LoadingSkeleton, SourceLabel } from "./components/Results";
 import SearchBox from "./components/SearchBox";
 import StopDetail from "./components/StopDetail";
 import StopList from "./components/StopList";
 import { useAddressSearch } from "./hooks/useAddressSearch";
+import { DESKTOP_QUERY, PHONE_LANDSCAPE_QUERY, useMediaQuery } from "./hooks/useMediaQuery";
 import { useNearbyStops } from "./hooks/useNearbyStops";
 import { useStopDetails } from "./hooks/useStopDetails";
 import { reverseGeocode } from "./lib/geocoding";
 import { PRODUCT_ORDER } from "./lib/products";
 import type { GeoPoint, Place, Product, Stop } from "./lib/types";
-import { cn } from "./utils/cn";
 
 const EXAMPLES = [
   "Alexanderplatz 1",
@@ -21,6 +23,8 @@ const EXAMPLES = [
 ];
 
 export default function App() {
+  const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  const isPhoneLandscape = useMediaQuery(PHONE_LANDSCAPE_QUERY);
   const [origin, setOrigin] = useState<Place | null>(null);
   const [radius, setRadius] = useState(800);
   const [filters, setFilters] = useState<Product[]>([]);
@@ -76,9 +80,44 @@ export default function App() {
     ? stops.filter((s) => s.products.some((p) => filters.includes(p)))
     : stops;
 
+  const filterPanel = (
+    <FilterPanel
+      radius={radius}
+      onRadius={changeRadius}
+      available={available}
+      filters={filters}
+      onToggleFilter={toggleFilter}
+      onResetFilters={() => setFilters([])}
+    />
+  );
+
+  if (!isDesktop) {
+    return (
+      <MobileLayout
+        landscape={isPhoneLandscape}
+        search={search}
+        origin={origin}
+        radius={radius}
+        stops={visibleStops}
+        selected={selected}
+        onSelect={setSelected}
+        details={details}
+        error={error}
+        loading={loadingStops}
+        progress={progress}
+        source={source}
+        asOf={asOf}
+        filterPanel={filterPanel}
+        onPick={pickOnMap}
+        onLocate={locateMe}
+        examples={EXAMPLES}
+      />
+    );
+  }
+
   return (
     <div className="flex h-dvh flex-col bg-slate-100 lg:flex-row">
-      {/* Sidebar – auf Mobilgeräten scrollt sie als Ganzes, damit die Karte sichtbar bleibt */}
+      {/* Desktop-Layout (ab lg); unterhalb davon rendert MobileLayout */}
       <aside className="z-[1100] flex min-h-0 w-full flex-1 flex-col overflow-y-auto border-slate-200 bg-white shadow-xl lg:h-full lg:w-[420px] lg:flex-none lg:overflow-visible lg:border-r">
         <header className="border-b border-slate-100 p-5 pb-4">
           <div className="flex items-center gap-3">
@@ -122,14 +161,7 @@ export default function App() {
           </div>
         </header>
 
-        <FilterPanel
-          radius={radius}
-          onRadius={changeRadius}
-          available={available}
-          filters={filters}
-          onToggleFilter={toggleFilter}
-          onResetFilters={() => setFilters([])}
-        />
+        {filterPanel}
 
         {/* Ergebnisse */}
         <div className="space-y-3 p-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
@@ -137,37 +169,12 @@ export default function App() {
             <StopDetail stop={selected} {...details} onClose={() => setSelected(null)} />
           )}
 
-          {error && (
-            <div
-              role="alert"
-              className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800"
-            >
-              {error}
-            </div>
-          )}
+          {error && <ErrorBox>{error}</ErrorBox>}
 
-          {!origin && !loadingStops && (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-6 text-center">
-              <p className="text-3xl" aria-hidden>
-                🗺️
-              </p>
-              <p className="mt-2 text-sm font-medium text-slate-700">
-                Adresse eingeben oder auf die Karte klicken
-              </p>
-              <p className="mt-1 text-xs text-slate-500">
-                Du erhältst alle U-Bahn-, S-Bahn-, Tram- und Bushaltestellen in der Nähe –
-                inklusive Fußweg-Route und Live-Abfahrten.
-              </p>
-            </div>
-          )}
+          {!origin && !loadingStops && <EmptyState pickVerb="klicken" />}
 
           {loadingStops && (
-            <div className="space-y-2">
-              <LoadingStatus key={`${origin?.id}|${radius}`} progress={progress} />
-              {[0, 1, 2, 3, 4].map((i) => (
-                <div key={i} className="h-[72px] animate-pulse rounded-xl bg-slate-100" />
-              ))}
-            </div>
+            <LoadingSkeleton progress={progress} statusKey={`${origin?.id}|${radius}`} />
           )}
 
           {!loadingStops && visibleStops.length > 0 && (
@@ -176,27 +183,7 @@ export default function App() {
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
                   {visibleStops.length} Haltestellen
                 </p>
-                <p
-                  className="flex items-center gap-1.5 text-[10px] text-slate-400"
-                  title={
-                    source === "bvg"
-                      ? undefined
-                      : "BVG-Schnittstelle nicht erreichbar – es werden Offline-Daten angezeigt"
-                  }
-                >
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "h-1.5 w-1.5 rounded-full",
-                      source === "bvg" ? "bg-emerald-500" : "bg-amber-400",
-                    )}
-                  />
-                  {source === "bvg"
-                    ? "Live: BVG"
-                    : source === "vbb"
-                      ? `Offline: VBB-Fahrplan${asOf ? `, Stand ${new Date(asOf).toLocaleDateString("de-DE")}` : ""}`
-                      : "Offline: OpenStreetMap"}
-                </p>
+                <SourceLabel source={source} asOf={asOf} />
               </div>
               <StopList stops={visibleStops} selected={selected} onSelect={setSelected} />
             </>
@@ -204,8 +191,7 @@ export default function App() {
         </div>
 
         <footer className="border-t border-slate-100 px-5 py-2 text-[10px] leading-relaxed text-slate-400">
-          Karten © OpenStreetMap-Mitwirkende &amp; CARTO · Haltestellen: VBB (CC BY 4.0) ·
-          Geocoding: Nominatim, Photon · Routing: OSRM · Abfahrten: v6.bvg.transport.rest
+          {CREDITS}
         </footer>
       </aside>
 

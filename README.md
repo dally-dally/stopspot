@@ -6,7 +6,6 @@ Tram- und Bushaltestellen sehen – mit Fußweg-Route und Live-Abfahrten.
 ## Start
 
 ```sh
-cp .env.example .env.local   # CARTO-Key eintragen, siehe unten
 npm install
 npm run dev
 ```
@@ -19,14 +18,14 @@ npm run dev
 | `npm test`          | Unit-Tests (Vitest)                     |
 | `npm run data:stops` | Haltestellen aus dem VBB-Fahrplan neu erzeugen (siehe unten) |
 
-## Kartenkacheln / API-Key
+## Karte
 
-Der Kartenstil kommt von CARTO („Voyager“). CARTO liefert ohne Key nur ein
-„API KEY REQUIRED“-Platzhalterbild. Den Key als `VITE_MAP_API_KEY` in `.env.local` eintragen.
-Fehlt er, nutzt die App die OSM-Standardkacheln und warnt in der Konsole.
-
-Der Key ist **nicht geheim**: Vite schreibt `VITE_`-Variablen in das ausgelieferte JavaScript.
-Beschränke ihn deshalb im CARTO-Dashboard auf deine Domain.
+Vektorkarte mit [MapLibre GL JS](https://maplibre.org), Kacheln und Stil von
+[OpenFreeMap](https://openfreemap.org) (OpenStreetMap-Daten, kein API-Key, kein Nutzungslimit).
+Der Stil ist in `src/components/map/MapLibreMap.tsx` (`STYLES`) einstellbar und zum Vergleichen
+per URL umschaltbar, z. B. `?style=liberty` (`positron`, `liberty`, `bright`, `dark`).
+OpenFreeMap ist spendenfinanziert und hat kein SLA; ein Wechsel des Anbieters ist nur eine
+geänderte Style-URL.
 
 ## Datenquellen
 

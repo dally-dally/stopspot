@@ -52,7 +52,7 @@ export default function StopDetail({
         </div>
         <button
           onClick={onClose}
-          className="rounded-lg px-2 py-1 text-xs font-medium text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+          className="rounded-lg px-2 py-1 text-xs font-medium text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 max-lg:-mr-2 max-lg:-mt-2 max-lg:flex max-lg:h-11 max-lg:w-11 max-lg:items-center max-lg:justify-center max-lg:text-base"
           aria-label="Schließen"
         >
           ✕
@@ -104,7 +104,8 @@ export default function StopDetail({
           </p>
         )}
 
-        <ul className="max-h-64 space-y-1.5 overflow-y-auto pr-1">
+        {/* Mobil scrollt das Sheet als Ganzes – keine verschachtelte Scrollfläche */}
+        <ul className="max-h-64 space-y-1.5 overflow-y-auto pr-1 max-lg:max-h-none max-lg:overflow-visible max-lg:pr-0">
           {departures.map((d, i) => (
             <li key={i} className="flex items-center gap-2.5 text-sm">
               <span
