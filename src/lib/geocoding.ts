@@ -55,6 +55,17 @@ export async function searchAddress(query: string, signal?: AbortSignal): Promis
   return data.map(parseNominatimPlace);
 }
 
+/** Punkt ohne (bekannte) Adresse, z. B. direkt nach einem Kartenklick. */
+export function pointPlace({ lat, lon }: GeoPoint): Place {
+  return {
+    id: `${lat},${lon}`,
+    label: `${lat.toFixed(5)}, ${lon.toFixed(5)}`,
+    short: "Gewählter Punkt",
+    lat,
+    lon,
+  };
+}
+
 export async function reverseGeocode(p: GeoPoint): Promise<Place> {
   const url =
     `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18` +
@@ -72,12 +83,7 @@ export async function reverseGeocode(p: GeoPoint): Promise<Place> {
       lon: p.lon,
     };
   } catch {
-    return {
-      id: String(Date.now()),
-      label: `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`,
-      short: "Gewählter Punkt",
-      ...p,
-    };
+    return pointPlace(p);
   }
 }
 

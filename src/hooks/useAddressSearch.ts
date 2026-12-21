@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { searchAddress, suggestAddresses } from "../lib/geocoding";
+import { pointPlace, reverseGeocode, searchAddress, suggestAddresses } from "../lib/geocoding";
 import { isAbortError } from "../lib/http";
-import type { Place } from "../lib/types";
+import type { GeoPoint, Place } from "../lib/types";
 
 const MIN_QUERY_LENGTH = 3;
 const DEBOUNCE_MS = 450;
@@ -23,6 +23,7 @@ export function useAddressSearch({ onPlace, onError }: Options) {
   const [activeIndex, setActiveIndex] = useState(-1);
   const [suggesting, setSuggesting] = useState(false);
   const [resolving, setResolving] = useState(false);
+  // Jede neue Eingabe (Tippen, Auswahl, Suche, Kartenklick) macht ältere Antworten ungültig.
   const resolveSeq = useRef(0);
 
   const trimmed = query.trim();
@@ -70,6 +71,15 @@ export function useAddressSearch({ onPlace, onError }: Options) {
     apply(place);
   };
 
+  /** Kartenklick/Standort: Startpunkt gilt sofort, die Adresse wird im Suchfeld nachgereicht. */
+  const pickPoint = async (p: GeoPoint) => {
+    const seq = ++resolveSeq.current;
+    setResolving(false);
+    apply(pointPlace(p));
+    const place = await reverseGeocode(p);
+    if (seq === resolveSeq.current) showPlace(place);
+  };
+
   const resolve = async (text: string) => {
     const seq = ++resolveSeq.current;
     setResolving(true);
@@ -103,6 +113,8 @@ export function useAddressSearch({ onPlace, onError }: Options) {
   };
 
   const onInput = (text: string) => {
+    resolveSeq.current++;
+    setResolving(false);
     setQuery(text);
     setEditing(true);
   };
@@ -131,7 +143,7 @@ export function useAddressSearch({ onPlace, onError }: Options) {
     onKeyDown,
     submit,
     choose,
-    showPlace,
+    pickPoint,
     runSearch,
   };
 }
