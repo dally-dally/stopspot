@@ -1,3 +1,4 @@
+import { BVG_TIMEOUT_MS, bvgCoolingDown, markBvgUnavailable } from "./bvgStatus";
 import { haversine } from "./geo";
 import { fetchJson, HttpError, isAbortError } from "./http";
 import type { GeoPoint, Product, Stop, StopSource } from "./types";
@@ -6,38 +7,6 @@ import { loadVbbStops, nearbyVbbStops } from "./vbbStops";
 /** Obergrenze für Liste und Karte. Bei 3 km Umkreis sind es in Berlin bis ~200 Haltestellen. */
 const MAX_STOPS = 300;
 const MAX_LINES = 14;
-
-/** So lange wird auf die BVG-Schnittstelle gewartet, danach gelten die Offline-Daten. */
-export const BVG_TIMEOUT_MS = 3000;
-
-/**
- * Nach einem Fehler wird die BVG-Schnittstelle so lange übersprungen, damit nicht jede
- * Suche erneut auf den Timeout wartet. In sessionStorage, damit es einen Reload übersteht.
- */
-const BVG_COOLDOWN_MS = 2 * 60_000;
-const BVG_COOLDOWN_KEY = "bvg-unavailable-until";
-let bvgUnavailableUntil = 0;
-
-function bvgCoolingDown(): boolean {
-  try {
-    bvgUnavailableUntil = Math.max(
-      bvgUnavailableUntil,
-      Number(sessionStorage.getItem(BVG_COOLDOWN_KEY)) || 0,
-    );
-  } catch {
-    // sessionStorage nicht verfügbar (z. B. privater Modus) – nur im Speicher merken
-  }
-  return Date.now() < bvgUnavailableUntil;
-}
-
-function markBvgUnavailable() {
-  bvgUnavailableUntil = Date.now() + BVG_COOLDOWN_MS;
-  try {
-    sessionStorage.setItem(BVG_COOLDOWN_KEY, String(bvgUnavailableUntil));
-  } catch {
-    // siehe oben
-  }
-}
 
 /** Zwischenstände für die Ladeanzeige. */
 export type StopsProgress =
