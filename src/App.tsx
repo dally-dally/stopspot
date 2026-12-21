@@ -11,7 +11,7 @@ import { useAddressSearch } from "./hooks/useAddressSearch";
 import { DESKTOP_QUERY, PHONE_LANDSCAPE_QUERY, useMediaQuery } from "./hooks/useMediaQuery";
 import { useNearbyStops } from "./hooks/useNearbyStops";
 import { useStopDetails } from "./hooks/useStopDetails";
-import { PRODUCT_ORDER } from "./lib/products";
+import { PRODUCT_META, PRODUCT_ORDER } from "./lib/products";
 import type { Place, Product, Stop } from "./lib/types";
 
 const EXAMPLES = [
@@ -59,11 +59,18 @@ export default function App() {
     setFilters((f) => (f.includes(p) ? f.filter((x) => x !== p) : [...f, p]));
 
   const { stops, source, asOf, loading: loadingStops, progress } = nearby;
-  const error = inputError ?? nearby.error;
-  const available = PRODUCT_ORDER.filter((p) => stops.some((s) => s.products.includes(p)));
+  // Aktive Filter bleiben sichtbar, auch wenn es am neuen Ort keine passende Haltestelle gibt.
+  const available = PRODUCT_ORDER.filter(
+    (p) => filters.includes(p) || stops.some((s) => s.products.includes(p)),
+  );
   const visibleStops = filters.length
     ? stops.filter((s) => s.products.some((p) => filters.includes(p)))
     : stops;
+  const filterHint =
+    !loadingStops && stops.length > 0 && visibleStops.length === 0
+      ? `Keine Haltestelle für ${filters.map((p) => PRODUCT_META[p].label).join(", ")} im Umkreis. Filter zurücksetzen oder Umkreis vergrößern.`
+      : null;
+  const error = inputError ?? nearby.error ?? filterHint;
 
   const filterPanel = (
     <FilterPanel
