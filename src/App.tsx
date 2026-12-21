@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import FilterPanel from "./components/FilterPanel";
 import { MapLoadingBar } from "./components/LoadingStatus";
 import MapView from "./components/MapView";
@@ -11,9 +11,8 @@ import { useAddressSearch } from "./hooks/useAddressSearch";
 import { DESKTOP_QUERY, PHONE_LANDSCAPE_QUERY, useMediaQuery } from "./hooks/useMediaQuery";
 import { useNearbyStops } from "./hooks/useNearbyStops";
 import { useStopDetails } from "./hooks/useStopDetails";
-import { reverseGeocode } from "./lib/geocoding";
-import { PRODUCT_ORDER } from "./lib/products";
-import type { GeoPoint, Place, Product, Stop } from "./lib/types";
+import { PRODUCT_META, PRODUCT_ORDER } from "./lib/products";
+import type { Place, Product, Stop } from "./lib/types";
 
 const EXAMPLES = [
   "Alexanderplatz 1",
@@ -48,24 +47,10 @@ export default function App() {
   const nearby = useNearbyStops(origin, radius);
   const details = useStopDetails(origin, selected);
 
-  // Bei schnellen Klicks auf die Karte gewinnt der letzte, nicht die langsamste Antwort.
-  const pickSeq = useRef(0);
-  const { showPlace } = search;
-  const pickOnMap = useCallback(
-    async (p: GeoPoint) => {
-      const seq = ++pickSeq.current;
-      const place = await reverseGeocode(p);
-      if (seq !== pickSeq.current) return;
-      showPlace(place);
-      changeOrigin(place);
-    },
-    [showPlace, changeOrigin],
-  );
-
   const locateMe = () => {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
-      (pos) => pickOnMap({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+      (pos) => search.pickPoint({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
       () => setInputError("Standort konnte nicht ermittelt werden."),
     );
   };
@@ -74,11 +59,18 @@ export default function App() {
     setFilters((f) => (f.includes(p) ? f.filter((x) => x !== p) : [...f, p]));
 
   const { stops, source, asOf, loading: loadingStops, progress } = nearby;
-  const error = inputError ?? nearby.error;
-  const available = PRODUCT_ORDER.filter((p) => stops.some((s) => s.products.includes(p)));
+  // Aktive Filter bleiben sichtbar, auch wenn es am neuen Ort keine passende Haltestelle gibt.
+  const available = PRODUCT_ORDER.filter(
+    (p) => filters.includes(p) || stops.some((s) => s.products.includes(p)),
+  );
   const visibleStops = filters.length
     ? stops.filter((s) => s.products.some((p) => filters.includes(p)))
     : stops;
+  const filterHint =
+    !loadingStops && stops.length > 0 && visibleStops.length === 0
+      ? `Keine Haltestelle für ${filters.map((p) => PRODUCT_META[p].label).join(", ")} im Umkreis. Filter zurücksetzen oder Umkreis vergrößern.`
+      : null;
+  const error = inputError ?? nearby.error ?? filterHint;
 
   const filterPanel = (
     <FilterPanel
@@ -108,7 +100,7 @@ export default function App() {
         source={source}
         asOf={asOf}
         filterPanel={filterPanel}
-        onPick={pickOnMap}
+        onPick={search.pickPoint}
         onLocate={locateMe}
         examples={EXAMPLES}
       />
@@ -204,7 +196,7 @@ export default function App() {
           route={details.route}
           radius={radius}
           onSelect={setSelected}
-          onPick={pickOnMap}
+          onPick={search.pickPoint}
         />
         {loadingStops && <MapLoadingBar />}
         <div className="pointer-events-none absolute left-3 top-3 z-[1000] rounded-xl bg-white/90 px-3 py-2 text-[11px] font-medium text-slate-600 shadow-md backdrop-blur">

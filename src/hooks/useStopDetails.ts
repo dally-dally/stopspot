@@ -16,6 +16,8 @@ interface DepartureResult {
   stopId: string;
   departures: Departure[];
   error: string | null;
+  /** Letzte Aktualisierung fehlgeschlagen, departures sind älter */
+  stale: boolean;
 }
 
 export function useStopDetails(origin: Place | null, selected: Stop | null) {
@@ -40,14 +42,19 @@ export function useStopDetails(origin: Place | null, selected: Stop | null) {
     const load = () => {
       ctrl = new AbortController();
       getDepartures(stopId, ctrl.signal)
-        .then((departures) => setDepartureResult({ stopId, departures, error: null }))
+        .then((departures) => setDepartureResult({ stopId, departures, error: null, stale: false }))
         .catch((e) => {
           if (isAbortError(e)) return;
           // Bei einem fehlgeschlagenen Refresh die letzten Daten stehen lassen
           setDepartureResult((prev) =>
             prev?.stopId === stopId && !prev.error
-              ? prev
-              : { stopId, departures: [], error: "Live-Abfahrten derzeit nicht verfügbar." },
+              ? { ...prev, stale: true }
+              : {
+                  stopId,
+                  departures: [],
+                  error: "Live-Abfahrten derzeit nicht verfügbar.",
+                  stale: false,
+                },
           );
         });
     };
@@ -72,6 +79,7 @@ export function useStopDetails(origin: Place | null, selected: Stop | null) {
     route: routeForOrigin?.route ?? null,
     loadingRoute: !!selected && routeForOrigin?.stopId !== selected.id,
     departures: departuresAreCurrent ? departureResult.departures : [],
+    departuresStale: departuresAreCurrent && departureResult.stale,
     loadingDepartures: live && !departuresAreCurrent,
     departureError:
       selected && !live
