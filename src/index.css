@@ -25,27 +25,7 @@ body {
   }
 }
 
-.leaflet-container {
-  font: inherit;
-}
-
-.leaflet-tooltip {
-  border: none;
-  border-radius: 8px;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18);
-  padding: 4px 8px;
-}
-
-.leaflet-control-attribution {
-  font-size: 10px;
-  background: rgba(255, 255, 255, 0.8);
-}
-
-.leaflet-bar a {
-  border-radius: 8px !important;
-}
-
-/* MapLibre: Tooltip und Nachweis wie bei Leaflet */
+/* MapLibre: Tooltip und Nachweis */
 .stop-tooltip .maplibregl-popup-content {
   border-radius: 8px;
   box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18);

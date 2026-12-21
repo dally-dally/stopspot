@@ -17,6 +17,7 @@ import type { GeoPoint, Product, Stop } from "../../lib/types";
 import { PRODUCTS } from "../../lib/types";
 import { PRODUCT_META, formatDistance, primaryProduct } from "../../lib/products";
 import { prefersReducedMotion } from "../../hooks/useMediaQuery";
+import type { Feature as GeoFeature, FeatureCollection, Geometry } from "geojson";
 import { BERLIN, TOUCH_TARGET, type MapViewProps } from "./types";
 
 setWorkerUrl(workerUrl);
@@ -41,7 +42,7 @@ function styleFromUrl(): StyleName {
 const iconName = (p: Product, active: boolean) => `stop-${p}${active ? "-active" : ""}`;
 
 /**
- * Haltestellen-Symbole als Bitmaps, gezeichnet wie die Leaflet-Marker (Kreis, weißer Rand,
+ * Haltestellen-Symbole als Bitmaps, gezeichnet als Kreis, weißer Rand,
  * Schatten). So funktionieren auch Zeichen wie ⛴, die in den Karten-Schriften fehlen.
  */
 function drawStopIcon(p: Product, active: boolean, ratio: number): ImageData {
@@ -90,8 +91,8 @@ function addStopIcons(map: MlMap) {
 
 /* -------------------------------------------------------------- GeoJSON */
 
-type Feature = GeoJSON.Feature<GeoJSON.Geometry, Record<string, unknown>>;
-const collection = (features: Feature[]): GeoJSON.FeatureCollection => ({
+type Feature = GeoFeature<Geometry, Record<string, unknown>>;
+const collection = (features: Feature[]): FeatureCollection => ({
   type: "FeatureCollection",
   features,
 });
@@ -128,7 +129,7 @@ function circlePolygon(center: GeoPoint, radius: number, steps = 96): Feature {
 
 const EMPTY = collection([]);
 
-function setData(map: MlMap, source: string, data: GeoJSON.FeatureCollection | Feature) {
+function setData(map: MlMap, source: string, data: FeatureCollection | Feature) {
   (map.getSource(source) as GeoJSONSource | undefined)?.setData(data);
 }
 
@@ -233,7 +234,7 @@ export default function MapLibreMap({
       container: containerRef.current!,
       style: STYLES[styleFromUrl()],
       center: [BERLIN.lon, BERLIN.lat],
-      zoom: 11, // = Leaflet-Zoom 12
+      zoom: 11,
       attributionControl: false,
       // Nordung fest wie bei Citymapper: Drehen per Geste verwirrt mehr, als es nützt.
       dragRotate: false,
@@ -373,7 +374,7 @@ export default function MapLibreMap({
       // Startpunkt in die Mitte des sichtbaren Kartenteils
       const camera = {
         center: [origin.lon, origin.lat] as [number, number],
-        // MapLibre rechnet mit 512er-Kacheln: Zoom 14 entspricht Leaflet-Zoom 15
+        // MapLibre rechnet mit 512er-Kacheln, daher ein Zoom-Level weniger als bei 256er-Rasterkarten
         zoom: 14,
         offset: [left / 2, -bottom / 2] as [number, number],
       };
