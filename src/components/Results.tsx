@@ -85,4 +85,4 @@ export function LoadingSkeleton({
 }
 
 export const CREDITS =
-  `Karten © ${MAP_CREDIT} · Haltestellen: VBB (CC BY 4.0) · Geocoding: Nominatim, Photon · Routing: OSRM · Abfahrten: v6.bvg.transport.rest`;
+  `Karten © ${MAP_CREDIT} · Haltestellen: VBB (CC BY 4.0) · Geocoding: Nominatim, Photon · Routing: OSRM · Abfahrten: BVG/VBB über transport.rest`;

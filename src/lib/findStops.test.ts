@@ -26,7 +26,7 @@ const liveStop = {
 // Frischer Modulzustand pro Test (die BVG-Sperre liegt im Modul)
 const load = async () => {
   vi.resetModules();
-  return import("./stops");
+  return { ...(await import("./stops")), ...(await import("./bvgStatus")) };
 };
 
 describe("findStops", () => {

@@ -1,4 +1,5 @@
-import { fetchJson } from "./http";
+import { BVG_TIMEOUT_MS, bvgCoolingDown, markBvgUnavailable } from "./bvgStatus";
+import { fetchJson, HttpError, isAbortError } from "./http";
 import { isProduct, type Departure } from "./types";
 
 export interface BvgDeparture {
@@ -59,10 +60,38 @@ export function hasLiveDepartures(stopId: string): boolean {
   return /^9\d{8}$/.test(stopId);
 }
 
+type DepartureHost = "bvg" | "vbb";
+
+async function departuresFrom(
+  host: DepartureHost,
+  stopId: string,
+  timeout: number,
+  signal?: AbortSignal,
+): Promise<Departure[]> {
+  const url =
+    `https://v6.${host}.transport.rest/stops/${encodeURIComponent(stopId)}/departures` +
+    `?duration=45&results=12&pretty=false`;
+  try {
+    return parseDepartures(await fetchJson(url, { signal, timeout }));
+  } catch (e) {
+    // 4xx betrifft nur diese Anfrage (z. B. unbekannte ID), nicht die ganze Schnittstelle.
+    const outage = !(e instanceof HttpError && e.status < 500);
+    if (host === "bvg" && outage && !isAbortError(e)) markBvgUnavailable();
+    throw e;
+  }
+}
+
+/**
+ * Abfahrten von der BVG, bei Fehler oder Timeout vom VBB (gleiche IDs, gleiches Format).
+ * War die BVG gerade erst nicht erreichbar, kommt der VBB zuerst dran.
+ */
 export async function getDepartures(stopId: string, signal?: AbortSignal): Promise<Departure[]> {
   if (!hasLiveDepartures(stopId)) return [];
-  const url =
-    `https://v6.bvg.transport.rest/stops/${encodeURIComponent(stopId)}/departures` +
-    `?duration=45&results=12&pretty=false`;
-  return parseDepartures(await fetchJson(url, { signal, timeout: 8000 }));
+  const [first, second]: DepartureHost[] = bvgCoolingDown() ? ["vbb", "bvg"] : ["bvg", "vbb"];
+  try {
+    return await departuresFrom(first, stopId, BVG_TIMEOUT_MS, signal);
+  } catch (e) {
+    if (isAbortError(e)) throw e;
+    return departuresFrom(second, stopId, 8000, signal);
+  }
 }
