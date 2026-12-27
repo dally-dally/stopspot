@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseDepartures } from "./departures";
-import { boardingIndex, parseTrip, type ApiTrip } from "./trip";
+import { boardingIndex, boardingStatus, parseTrip, type ApiTrip } from "./trip";
 
 const at = (minute: number) => `2026-12-27T22:${String(minute).padStart(2, "0")}:00+01:00`;
 
@@ -52,6 +52,37 @@ describe("boardingIndex", () => {
   it("falls back to the ID, then to the closest stop", () => {
     expect(boardingIndex(stops, "b", null, near)).toBe(1);
     expect(boardingIndex(stops, "unknown", null, near)).toBe(1);
+  });
+});
+
+describe("boardingStatus", () => {
+  const departure = { when: at(6), plannedWhen: at(5), cancelled: false };
+  const tripWith = (boarding: object, trip: object = {}) =>
+    parseTrip({
+      ...loop,
+      ...trip,
+      stopovers: [stopover("a", 13.4, 0), { ...stopover("b", 13.5, 5), ...boarding }],
+    });
+
+  it("uses the departure until the trip is loaded", () => {
+    expect(boardingStatus(departure, null, 0)).toEqual({ when: at(6), cancelled: false });
+  });
+
+  it("follows the refreshed trip, for the departure and not the arrival", () => {
+    const trip = tripWith({ arrival: at(8), departure: at(9) });
+    expect(boardingStatus(departure, trip, 1)).toEqual({ when: at(9), cancelled: false });
+  });
+
+  it("notices a cancellation of the stop or the whole trip", () => {
+    const cancelled = { when: at(5), cancelled: true };
+    const stop = tripWith({ departure: null, cancelled: true });
+    expect(boardingStatus(departure, stop, 1)).toEqual(cancelled);
+    expect(boardingStatus(departure, tripWith({}, { cancelled: true }), 1)).toEqual(cancelled);
+  });
+
+  it("does not report a trip as cancelled that only starts here", () => {
+    const trip = tripWith({ arrival: null, departure: at(5), cancelled: true });
+    expect(boardingStatus(departure, trip, 1).cancelled).toBe(false);
   });
 });
 

@@ -51,6 +51,8 @@ export interface TripStop extends GeoPoint {
   name: string;
   /** Arrival, or departure at the first stop */
   when: string | null;
+  /** Live departure; null if there is none, e.g. at the last stop or if it is cancelled */
+  departure: string | null;
   plannedDeparture: string | null;
   cancelled: boolean;
   /** Index of the stop in the path of the trip */
@@ -61,6 +63,7 @@ export interface Trip {
   stops: TripStop[];
   /** Course of the line as [lon, lat] */
   path: [number, number][];
+  cancelled: boolean;
 }
 
 export interface Departure {

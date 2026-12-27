@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { isAbortError } from "../lib/http";
 import { lineStyle } from "../lib/products";
-import { boardingIndex, getTrip } from "../lib/trip";
+import { boardingIndex, boardingStatus, getTrip } from "../lib/trip";
 import type { Departure, Stop, Trip, TripRef } from "../lib/types";
 
 const TRIP_REFRESH_MS = 30_000;
@@ -17,6 +17,9 @@ export interface LineView {
   trip: Trip | null;
   /** Index of the boarding stop in trip.stops */
   boarding: number;
+  /** Departure time at the boarding stop, refreshed with the trip */
+  boardingTime: string | null;
+  cancelled: boolean;
   color: string;
   error: string | null;
 }
@@ -59,12 +62,16 @@ export function useLine(selected: Stop | null) {
   const line = useMemo((): LineView | null => {
     if (!current) return null;
     const { departure, stop } = current;
+    const boarding = trip
+      ? boardingIndex(trip.stops, departure.trip.boardingId, departure.plannedWhen, stop)
+      : 0;
+    const { when: boardingTime, cancelled } = boardingStatus(departure, trip, boarding);
     return {
       departure,
       trip,
-      boarding: trip
-        ? boardingIndex(trip.stops, departure.trip.boardingId, departure.plannedWhen, stop)
-        : 0,
+      boarding,
+      boardingTime,
+      cancelled,
       color: lineStyle(departure.line, departure.product).backgroundColor,
       error: loaded && !trip ? "Der Linienverlauf ist gerade nicht verfügbar." : null,
     };

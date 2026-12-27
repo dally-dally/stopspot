@@ -16,7 +16,7 @@ export default function LineDetail({
   onClose: () => void;
 }) {
   const [showEarlier, setShowEarlier] = useState(false);
-  const { departure, trip, boarding, color, error } = view;
+  const { departure, trip, boarding, boardingTime, cancelled, color, error } = view;
   const stops = trip?.stops ?? [];
   const first = showEarlier ? 0 : boarding;
 
@@ -45,7 +45,7 @@ export default function LineDetail({
       </div>
 
       <div className="p-4">
-        {departure.cancelled && (
+        {cancelled && (
           <p className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">
             Diese Fahrt fällt aus.
           </p>
@@ -118,7 +118,7 @@ export default function LineDetail({
                   )}
                 >
                   {/* When boarding, the departure counts, not the arrival */}
-                  {clock(here ? (departure.when ?? departure.plannedWhen) : stop.when)}
+                  {clock(here ? boardingTime : stop.when)}
                 </span>
               </li>
             );

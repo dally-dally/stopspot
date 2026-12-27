@@ -1,7 +1,7 @@
 import { markBvgUnavailable } from "./bvgStatus";
 import { haversine } from "./geo";
 import { fetchJson, HttpError, isAbortError } from "./http";
-import type { GeoPoint, Trip, TripRef, TripStop } from "./types";
+import type { Departure, GeoPoint, Trip, TripRef, TripStop } from "./types";
 
 interface ApiStopover {
   stop?: { id?: string; name?: string; location?: { latitude?: number; longitude?: number } };
@@ -20,10 +20,12 @@ interface ApiPoint {
 export interface ApiTrip {
   stopovers?: ApiStopover[];
   polyline?: { features?: ApiPoint[] };
+  cancelled?: boolean;
 }
 
 export function parseTrip(data: ApiTrip | { trip?: ApiTrip }): Trip {
   const trip: ApiTrip = ("trip" in data ? data.trip : (data as ApiTrip)) ?? {};
+  const cancelled = trip.cancelled === true;
   const stops: TripStop[] = [];
   for (const s of trip.stopovers ?? []) {
     const { latitude: lat, longitude: lon } = s.stop?.location ?? {};
@@ -35,6 +37,7 @@ export function parseTrip(data: ApiTrip | { trip?: ApiTrip }): Trip {
       lon,
       when:
         s.arrival ?? s.plannedArrival ?? s.departure ?? s.plannedDeparture ?? null,
+      departure: s.departure ?? null,
       plannedDeparture: s.plannedDeparture ?? null,
       cancelled: s.cancelled === true,
       pathIndex: 0,
@@ -66,9 +69,10 @@ export function parseTrip(data: ApiTrip | { trip?: ApiTrip }): Trip {
     return {
       stops: stops.map((s, i) => ({ ...s, pathIndex: i })),
       path: stops.map((s) => [s.lon, s.lat]),
+      cancelled,
     };
   }
-  return { stops, path };
+  return { stops, path, cancelled };
 }
 
 /**
@@ -93,6 +97,26 @@ export function boardingIndex(
     if (haversine(near, stops[i]) < haversine(near, stops[best])) best = i;
   }
   return best;
+}
+
+/**
+ * Departure time and cancellation at the boarding stop. The trip is refreshed while it is shown,
+ * the departure is as old as the click on it and only fills the gaps.
+ */
+export function boardingStatus(
+  departure: Pick<Departure, "when" | "plannedWhen" | "cancelled">,
+  trip: Trip | null,
+  boarding: number,
+): { when: string | null; cancelled: boolean } {
+  const stop = trip?.stops[boarding];
+  if (!trip || !stop) {
+    return { when: departure.when ?? departure.plannedWhen, cancelled: departure.cancelled };
+  }
+  return {
+    when: stop.departure ?? stop.plannedDeparture ?? departure.when ?? departure.plannedWhen,
+    // A stop also counts as cancelled if only the arrival is; with a live departure it is served.
+    cancelled: trip.cancelled || (!stop.departure && (stop.cancelled || departure.cancelled)),
+  };
 }
 
 /** Only the instance that listed the departure knows its trip ID, so there is no fallback. */
