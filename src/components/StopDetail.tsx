@@ -10,7 +10,7 @@ import {
 } from "../lib/products";
 
 const CLOCK_TICK_MS = 10_000;
-const DEPARTURES_PER_DIRECTION = 3;
+const DEPARTURES_PER_DESTINATION = 3;
 
 export default function StopDetail({
   stop,
@@ -144,7 +144,7 @@ export default function StopDetail({
                 {group.label}
               </h5>
               <ul className="space-y-1.5">
-                {group.departures.slice(0, DEPARTURES_PER_DIRECTION).map((d, i) => {
+                {group.departures.slice(0, DEPARTURES_PER_DESTINATION).map((d, i) => {
                   const via = viaStop(d.direction);
                   return (
                     <li key={i} className="flex items-center gap-2.5 text-sm">
