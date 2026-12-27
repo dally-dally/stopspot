@@ -2,11 +2,11 @@ import type { GeoPoint, Place, Route, Stop } from "../../lib/types";
 
 export const BERLIN: GeoPoint = { lat: 52.5208, lon: 13.4095 };
 
-/** Mindestgröße der Tap-Fläche auf Touch-Geräten (das Symbol bleibt gleich groß). */
+/** Minimum size of the tap area on touch devices (the icon stays the same size). */
 export const TOUCH_TARGET = 44;
 
 export interface MapInsets {
-  /** Von UI verdeckter Bereich am unteren bzw. linken Rand (px). */
+  /** Area covered by UI at the bottom or left edge (px). */
   bottom?: number;
   left?: number;
 }
@@ -20,7 +20,7 @@ export interface MapViewProps {
   onSelect: (s: Stop) => void;
   onPick: (p: GeoPoint) => void;
   insets?: MapInsets;
-  /** Mobil: größere Tap-Flächen, keine Zoom-Buttons (Pinch), Attribution ggf. außerhalb. */
+  /** Mobile: larger tap areas, no zoom buttons (pinch), attribution outside if needed. */
   touch?: boolean;
   showAttribution?: boolean;
 }

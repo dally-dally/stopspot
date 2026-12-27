@@ -15,11 +15,11 @@ import { cn } from "../utils/cn";
 export type Snap = "peek" | "half" | "full";
 const ORDER: Snap[] = ["peek", "half", "full"];
 
-/** Ab dieser Bewegung (px) entscheidet sich, ob gezogen oder gescrollt wird. */
+/** Movement (px) after which it is decided whether to drag or to scroll. */
 const SLOP = 6;
-/** Wie weit (ms) ein Wisch in die Zukunft verlängert wird, um den Rastpunkt zu wählen. */
+/** How far (ms) a swipe is projected into the future to pick the snap point. */
 const FLING_MS = 180;
-/** Widerstand beim Ziehen über den eingeklappten Zustand hinaus. */
+/** Resistance when dragging beyond the collapsed state. */
 const RUBBER = 0.3;
 
 interface Drag {
@@ -29,19 +29,19 @@ interface Drag {
   lastY: number;
   lastT: number;
   velocity: number;
-  /** null = noch unentschieden, false = natives Scrollen */
+  /** null = undecided yet, false = native scrolling */
   active: boolean | null;
   fromHeader: boolean;
 }
 
 /**
- * Nicht modales Bottom Sheet mit drei Rastpunkten (wie Citymapper/Apple Maps).
+ * Non-modal bottom sheet with three snap points (like Citymapper/Apple Maps).
  *
- * Unterhalb von „voll“ verschiebt jede vertikale Wischbewegung – auch auf der Liste – das
- * Sheet; zieht man über „voll“ hinaus, scrollt der Inhalt nahtlos weiter. In „voll“ scrollt
- * der Inhalt nativ, bis er oben ist; dann klappt Herunterziehen das Sheet wieder ein.
+ * Below "full", every vertical swipe – on the list too – moves the sheet; dragging beyond
+ * "full" seamlessly continues scrolling the content. At "full", the content scrolls natively
+ * until it reaches the top; pulling down then collapses the sheet again.
  *
- * Die Position wird während des Ziehens direkt per `transform` gesetzt (kein Rerender).
+ * While dragging, the position is set directly via `transform` (no rerender).
  */
 export default function BottomSheet({
   snap,
@@ -56,15 +56,15 @@ export default function BottomSheet({
 }: {
   snap: Snap;
   onSnapChange: (snap: Snap) => void;
-  /** Abstand der Oberkante im Zustand „voll“ vom oberen Bildschirmrand (px). */
+  /** Distance of the top edge from the top of the screen in the "full" state (px). */
   topOffset: number;
   label: string;
-  /** Immer sichtbarer Kopf (auch eingeklappt); Ziehen hier bewegt immer das Sheet. */
+  /** Always visible header (even when collapsed); dragging it always moves the sheet. */
   header: ReactNode;
-  /** Elemente, die über der Oberkante mitfahren (z. B. Standort-Button). */
+  /** Elements that move along above the top edge (e.g. the location button). */
   above?: ReactNode;
   scrollRef: RefObject<HTMLDivElement | null>;
-  /** Sichtbare Höhe je Rastpunkt (px), z. B. um Karteninhalte freizuhalten. */
+  /** Visible height per snap point (px), e.g. to keep map content clear. */
   onHeightsChange?: (heights: Record<Snap, number>) => void;
   children: ReactNode;
 }) {
@@ -99,7 +99,7 @@ export default function BottomSheet({
   const offsetOf = (s: Snap) => sheetHeight - visible[s];
   const offsets = { peek: offsetOf("peek"), half: offsetOf("half"), full: 0 };
 
-  // Aktuelle Werte für die Event-Handler, ohne sie neu zu registrieren.
+  // Current values for the event handlers, without registering them again.
   const live = useRef({ snap, offsets, onSnapChange });
   useLayoutEffect(() => {
     live.current = { snap, offsets, onSnapChange };
@@ -127,13 +127,13 @@ export default function BottomSheet({
     [apply],
   );
 
-  // Ruheposition bei Zustands- oder Größenänderung
+  // Resting position on state or size changes
   const firstLayout = useRef(true);
   useLayoutEffect(() => {
     if (!layout.viewport) return;
     apply(offsets[snap], !firstLayout.current);
     firstLayout.current = false;
-    // offsets leiten sich vollständig aus snap + layout + topOffset ab
+    // offsets derive entirely from snap + layout + topOffset
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [snap, layout, topOffset, apply]);
 
@@ -142,7 +142,7 @@ export default function BottomSheet({
     if (layout.viewport) onHeightsChange?.({ peek, half, full });
   }, [layout.viewport, peek, half, full, onHeightsChange]);
 
-  // Touch: nicht passiv, damit wir das native Scrollen übernehmen können.
+  // Touch: not passive, so that we can take over native scrolling.
   useEffect(() => {
     const el = sheetRef.current;
     const scroller = scrollRef.current;
@@ -180,7 +180,7 @@ export default function BottomSheet({
           vertical &&
           (drag.fromHeader || s !== "full" || (dy > 0 && scroller.scrollTop <= 0));
         if (!drag.active) return;
-        // Ab hier zählt die Bewegung ab der aktuellen Fingerposition – kein Sprung.
+        // From here on, movement counts from the current finger position – no jump.
         drag.startY = t.clientY;
       }
       if (e.cancelable) e.preventDefault();
@@ -188,7 +188,7 @@ export default function BottomSheet({
       const { offsets: o } = live.current;
       let next = drag.startOffset + (t.clientY - drag.startY);
       if (next < 0) {
-        // Über „voll“ hinaus: Inhalt scrollt weiter (Übergabe an die Liste)
+        // Beyond "full": the content keeps scrolling (handover to the list)
         if (!drag.fromHeader) scroller.scrollTop = -next;
         next = 0;
       } else if (next > o.peek) {
@@ -222,7 +222,7 @@ export default function BottomSheet({
     };
   }, [apply, settle, scrollRef]);
 
-  // Maus: Ziehen am Kopf
+  // Mouse: dragging the header
   const mouse = useRef<{ y: number; offset: number; t: number; v: number; moved: boolean } | null>(
     null,
   );
@@ -249,7 +249,7 @@ export default function BottomSheet({
     if (!m?.moved) return;
     settle(Math.min(offsets.peek, Math.max(0, m.offset + e.clientY - m.y)), m.v);
   };
-  // Ein Klick nach dem Ziehen soll nicht zusätzlich umschalten.
+  // A click after dragging should not toggle as well.
   const dragJustEnded = useRef(false);
   const onClickCapture = (e: ReactMouseEvent) => {
     if (dragJustEnded.current) {
@@ -286,11 +286,11 @@ export default function BottomSheet({
       className="fixed inset-x-0 bottom-0 z-[1100] flex flex-col rounded-t-3xl bg-white shadow-[0_-8px_30px_rgba(15,23,42,0.18)] will-change-transform"
       style={{
         height: sheetHeight || "100dvh",
-        // Vor dem ersten Messen außerhalb des Bildschirms, damit nichts springt
+        // Off screen until first measured, so that nothing jumps
         transform: layout.viewport ? undefined : "translate3d(0, 100%, 0)",
       }}
       onWheel={(e) => {
-        // Mausrad/Trackpad: Scrollen auf der Liste fährt das Sheet zuerst ganz hoch.
+        // Mouse wheel/trackpad: scrolling the list first moves the sheet all the way up.
         if (snap !== "full" && e.deltaY > 4) onSnapChange("full");
       }}
     >
@@ -340,14 +340,14 @@ export default function BottomSheet({
           snap === "full" ? "overflow-y-auto" : "overflow-y-hidden",
         )}
         onFocus={(e) => {
-          // Tastatur: fokussiertes Element außerhalb des sichtbaren Teils → Sheet aufziehen
+          // Keyboard: focused element outside the visible part → pull the sheet up
           if (snap === "full") return;
           const sheet = sheetRef.current;
           if (!sheet) return;
-          // Gemessen an der Ruheposition, nicht an einer evtl. laufenden Animation
+          // Measured at the resting position, not at a possibly running animation
           const r = (e.target as HTMLElement).getBoundingClientRect();
           const inSheet = r.top - sheet.getBoundingClientRect().top;
-          // Große Container (z. B. Detailansicht) nur, wenn ihr Anfang verdeckt ist
+          // Large containers (e.g. the detail view) only if their start is covered
           const edge = layout.viewport - visible[snap] + inSheet + (r.height < 200 ? r.height : 40);
           if (edge > layout.viewport - layout.safeBottom) onSnapChange("full");
         }}

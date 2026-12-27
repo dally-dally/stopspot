@@ -10,7 +10,7 @@ const rows: VbbStopRow[] = [
 const bergmannstr5 = { lat: 52.4895356, lon: 13.3888764 };
 
 describe("nearbyVbbStops", () => {
-  it("liefert Haltestellen im Radius, nach Entfernung sortiert und dekodiert", () => {
+  it("returns stops within the radius, sorted by distance and decoded", () => {
     const stops = nearbyVbbStops(rows, bergmannstr5, 800, 40);
     expect(stops.map((s) => s.name)).toEqual(["U Mehringdamm", "U Gneisenaustr.", "Ohne Linien"]);
     expect(stops[0]).toMatchObject({
@@ -21,7 +21,7 @@ describe("nearbyVbbStops", () => {
     expect(stops[2].lines).toEqual([]);
   });
 
-  it("begrenzt die Anzahl", () => {
+  it("limits the number of results", () => {
     expect(nearbyVbbStops(rows, bergmannstr5, 10_000, 2)).toHaveLength(2);
   });
 });

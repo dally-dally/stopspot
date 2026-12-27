@@ -12,13 +12,13 @@ import {
 } from "./gtfs";
 
 describe("parseCsvLine", () => {
-  it("liest gequotete und ungequotete Felder, auch mit Kommas und Escapes", () => {
+  it("reads quoted and unquoted fields, including commas and escapes", () => {
     expect(parseCsvLine('"a",1,"b, c","",,"x ""y"""')).toEqual(["a", "1", "b, c", "", "", 'x "y"']);
   });
 });
 
 describe("productForRoute", () => {
-  it("bildet VBB-Routentypen ab", () => {
+  it("maps VBB route types", () => {
     expect(productForRoute(109, "S41")).toBe("suburban");
     expect(productForRoute(400, "U7")).toBe("subway");
     expect(productForRoute(900, "M10")).toBe("tram");
@@ -33,21 +33,21 @@ describe("productForRoute", () => {
 });
 
 describe("stationKey", () => {
-  it("fasst Station, Bahnsteige und Masten zusammen", () => {
+  it("groups station, platforms and poles", () => {
     expect(stationKey("de:11000:900100003")).toBe("900100003");
     expect(stationKey("de:11000:900100003::2")).toBe("900100003");
     expect(stationKey("de:12070:900215110:1:50")).toBe("900215110");
     expect(stationKey("kaputt")).toBeNull();
   });
 
-  it("erkennt HAFAS-IDs", () => {
+  it("recognizes HAFAS IDs", () => {
     expect(isHafasId("900100003")).toBe(true);
     expect(isHafasId("8010205")).toBe(false);
   });
 });
 
 describe("sortLines", () => {
-  it("sortiert nach Verkehrsmittel und natürlich, ohne Duplikate", () => {
+  it("sorts by product and in natural order, without duplicates", () => {
     expect(
       sortLines([
         { name: "248", product: "bus" },
@@ -62,14 +62,14 @@ describe("sortLines", () => {
 });
 
 describe("replacementRoutes", () => {
-  it("erkennt Ersatzbusse am Namen der ersetzten Linie beim selben Unternehmen", () => {
+  it("recognizes replacement buses by the name of the replaced line at the same agency", () => {
     const sev = replacementRoutes([
       { id: "u2", agency: "796", name: "U2", product: "subway" },
       { id: "u2-sev", agency: "796", name: "U2", product: "bus" },
       { id: "m1", agency: "796", name: "M1", product: "tram" },
       { id: "m1-sev", agency: "796", name: "M1", product: "bus" },
       { id: "m19", agency: "796", name: "M19", product: "bus" },
-      // gleicher Name bei anderem Unternehmen ist keine Ersatzlinie
+      // same name at a different agency is not a replacement line
       { id: "61-bus", agency: "32", name: "61", product: "bus" },
       { id: "61-tram", agency: "796", name: "61", product: "tram" },
     ]);
@@ -77,7 +77,7 @@ describe("replacementRoutes", () => {
   });
 });
 
-it("entfernt den Zusatz (Berlin)", () => {
+it("removes the (Berlin) suffix", () => {
   expect(displayName("S+U Alexanderplatz Bhf (Berlin)")).toBe("S+U Alexanderplatz Bhf");
   expect(displayName("U Alexanderplatz (Berlin) [Tram]")).toBe("U Alexanderplatz [Tram]");
   expect(displayName("Berlin, Kleiner Stern")).toBe("Kleiner Stern");
@@ -90,17 +90,17 @@ describe("matchOrphan", () => {
     { key: "900067402", name: "Preysingstr.", lat: 52.42739, lon: 13.36496 },
   ];
 
-  it("ordnet einen Mast ohne DHID der gleichnamigen Station daneben zu", () => {
+  it("assigns a pole without a DHID to the adjacent station of the same name", () => {
     expect(matchOrphan({ name: "Mansteinstr.", lat: 52.493607, lon: 13.3666 }, stations)).toBe(
       "900057171",
     );
   });
 
-  it("macht ohne passende Station eine eigene Haltestelle daraus", () => {
+  it("makes it a stop of its own if there is no matching station", () => {
     expect(
       matchOrphan({ name: "Preysingstr./Malteserstr.", lat: 52.424659, lon: 13.357311 }, stations),
     ).toBeNull();
-    // gleicher Name, aber zu weit weg
+    // same name, but too far away
     expect(matchOrphan({ name: "Mansteinstr.", lat: 52.5, lon: 13.4 }, stations)).toBeNull();
   });
 });
@@ -113,7 +113,7 @@ describe("stationLines", () => {
   const n6 = { id: "n6", agency: "796", name: "N6", product: "bus" as const };
   const sev = new Set(["u2-sev", "u6-sev", "m2-sev"]);
 
-  it("blendet Ersatzbusse aus, wenn die echte Linie hier hält", () => {
+  it("hides replacement buses if the real line stops here", () => {
     const lines = stationLines(
       [
         { route: u2, stops: 1200 },
@@ -125,12 +125,12 @@ describe("stationLines", () => {
     expect(lines.map((l) => l.name)).toEqual(["U2", "N6"]);
   });
 
-  it("zeigt länger fahrende Ersatzbusse als SEV, wenn die Linie hier gerade nicht fährt", () => {
+  it("shows long-term replacement buses as SEV if the line is currently not running here", () => {
     expect(
       stationLines(
         [
           { route: u6Sev, stops: 700 },
-          { route: m2Sev, stops: 14 }, // nur ein Wochenende
+          { route: m2Sev, stops: 14 }, // just one weekend
           { route: n6, stops: 30 },
         ],
         sev,

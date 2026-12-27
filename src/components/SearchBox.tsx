@@ -2,7 +2,7 @@ import { useEffect, useId, useRef } from "react";
 import type { AddressSearch } from "../hooks/useAddressSearch";
 import { cn } from "../utils/cn";
 
-/** Auf Touch-Geräten nach der Auswahl die Bildschirmtastatur schließen, damit die Karte frei wird. */
+/** On touch devices, close the on-screen keyboard after a selection to uncover the map. */
 function dismissKeyboard(input: HTMLInputElement | null) {
   if (window.matchMedia("(pointer: coarse)").matches) input?.blur();
 }
@@ -14,7 +14,7 @@ export default function SearchBox({
 }: {
   search: AddressSearch;
   className?: string;
-  /** „floating“: schwebt über der Karte (mobil) */
+  /** "floating": floats above the map (mobile) */
   variant?: "default" | "floating";
 }) {
   const formRef = useRef<HTMLFormElement>(null);
@@ -99,7 +99,7 @@ export default function SearchBox({
               id={optionId(i)}
               role="option"
               aria-selected={i === search.activeIndex}
-              // mousedown statt click, damit das Eingabefeld den Fokus behält
+              // mousedown instead of click, so that the input keeps its focus
               onMouseDown={(e) => {
                 e.preventDefault();
                 search.choose(s);

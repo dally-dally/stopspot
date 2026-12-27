@@ -10,7 +10,7 @@ describe("getDepartures", () => {
   let hosts: string[];
   let urls: URL[];
 
-  // Frischer Modulzustand pro Test (die BVG-Sperre liegt im Modul und in sessionStorage)
+  // Fresh module state per test (the BVG cooldown lives in the module and in sessionStorage)
   const load = async () => {
     vi.resetModules();
     return import("./departures");
@@ -32,7 +32,7 @@ describe("getDepartures", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it("fragt nur die BVG, solange sie antwortet – auch bei leerem Ergebnis", async () => {
+  it("asks only BVG as long as it responds – even with an empty result", async () => {
     const { getDepartures } = await load();
     expect((await getDepartures(STOP))[0].line).toBe("BVG");
     bvg = async () => new Response('{"departures":[]}');
@@ -40,7 +40,7 @@ describe("getDepartures", () => {
     expect(hosts).toEqual(["bvg", "bvg"]);
   });
 
-  it("weicht bei einem Ausfall auf den VBB aus und fragt ihn danach zuerst", async () => {
+  it("falls back to VBB on an outage and asks it first afterwards", async () => {
     bvg = async () => new Response("", { status: 503 });
     const { getDepartures } = await load();
     expect((await getDepartures(STOP))[0].line).toBe("VBB");
@@ -48,7 +48,7 @@ describe("getDepartures", () => {
     expect(hosts).toEqual(["bvg", "vbb", "vbb"]);
   });
 
-  it("sperrt die BVG nicht, wenn sie nur die Haltestelle nicht kennt", async () => {
+  it("does not start the BVG cooldown if BVG just does not know the stop", async () => {
     bvg = async () => new Response("", { status: 404 });
     const { getDepartures } = await load();
     await getDepartures(STOP);
@@ -56,7 +56,7 @@ describe("getDepartures", () => {
     expect(hosts).toEqual(["bvg", "vbb", "bvg", "vbb"]);
   });
 
-  it("versucht die gesperrte BVG doch, wenn der VBB ausfällt", async () => {
+  it("tries BVG despite the cooldown if VBB fails", async () => {
     bvg = async () => Promise.reject(new TypeError("Failed to fetch"));
     const { getDepartures } = await load();
     await getDepartures(STOP);
@@ -65,7 +65,7 @@ describe("getDepartures", () => {
     expect((await getDepartures(STOP))[0].line).toBe("BVG");
   });
 
-  it("lässt die Schnittstelle nach Verkehrsmittel filtern, auch beim Ersatz", async () => {
+  it("lets the API filter by product, on the fallback too", async () => {
     bvg = async () => new Response("", { status: 503 });
     const { getDepartures } = await load();
     await getDepartures(STOP, undefined, ["suburban"]);
@@ -78,13 +78,13 @@ describe("getDepartures", () => {
     expect(urls.at(-1)!.searchParams.has("bus")).toBe(false);
   });
 
-  it("meldet einen Fehler, wenn beide ausfallen", async () => {
+  it("reports an error if both fail", async () => {
     bvg = vbb = async () => new Response("", { status: 503 });
     const { getDepartures } = await load();
     await expect(getDepartures(STOP)).rejects.toThrow("HTTP 503");
   });
 
-  it("fragt nach einem Abbruch nicht noch den VBB", async () => {
+  it("does not go on to ask VBB after an abort", async () => {
     const { getDepartures } = await load();
     await expect(getDepartures(STOP, AbortSignal.abort())).rejects.toMatchObject({
       name: "AbortError",

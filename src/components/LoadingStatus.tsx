@@ -7,10 +7,10 @@ const MESSAGES: Record<StopsProgress | "start", string> = {
   "osm-busy": "OpenStreetMap ist ausgelastet – neuer Versuch…",
 };
 
-/** Ab dieser Dauer wird die Wartezeit angezeigt. */
+/** The waiting time is shown from this duration on. */
 const SHOW_SECONDS_FROM = 2;
 
-/** Mit `key` pro Suche einbinden, damit der Sekundenzähler neu startet. */
+/** Mount with a `key` per search, so that the seconds counter restarts. */
 export function LoadingStatus({ progress }: { progress: StopsProgress | null }) {
   const [seconds, setSeconds] = useState(0);
 
@@ -36,7 +36,7 @@ export function LoadingStatus({ progress }: { progress: StopsProgress | null }) 
   );
 }
 
-/** Dünner, durchlaufender Balken am oberen Kartenrand. */
+/** Thin, looping bar at the top edge of the map. */
 export function MapLoadingBar() {
   return (
     <div

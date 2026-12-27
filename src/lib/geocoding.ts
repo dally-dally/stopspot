@@ -4,8 +4,8 @@ import type { GeoPoint, Place } from "./types";
 const BERLIN_BBOX = { west: 13.0884, south: 52.3382, east: 13.7612, north: 52.6755 };
 
 /* ------------------------------------------------------------- Nominatim */
-// Nominatim nur für explizite Suchen (Enter, Beispiele, Kartenklick) – die
-// Usage Policy verbietet Autocomplete und erlaubt max. 1 Anfrage/Sekunde.
+// Nominatim only for explicit searches (Enter, examples, map click) – its usage
+// policy forbids autocomplete and allows at most 1 request/second.
 
 interface NominatimAddress {
   road?: string;
@@ -55,7 +55,7 @@ export async function searchAddress(query: string, signal?: AbortSignal): Promis
   return data.map(parseNominatimPlace);
 }
 
-/** Punkt ohne (bekannte) Adresse, z. B. direkt nach einem Kartenklick. */
+/** Point without a (known) address, e.g. right after a map click. */
 export function pointPlace({ lat, lon }: GeoPoint): Place {
   return {
     id: `${lat},${lon}`,
@@ -88,7 +88,7 @@ export async function reverseGeocode(p: GeoPoint): Promise<Place> {
 }
 
 /* ---------------------------------------------------------------- Photon */
-// Photon (komoot) ist für Search-as-you-type gedacht.
+// Photon (komoot) is designed for search-as-you-type.
 
 export interface PhotonFeature {
   geometry: { coordinates: [number, number] };
@@ -132,8 +132,8 @@ export async function suggestAddresses(query: string, signal?: AbortSignal): Pro
 }
 
 /**
- * Photon liefert jedes Geschäft an einer Adresse als eigenen Treffer. Gleiche Kurzlabels
- * werden zusammengefasst; bevorzugt wird der reine Adresstreffer (ohne Namen).
+ * Photon returns every shop at an address as a separate result. Identical short labels are
+ * merged; the plain address result (without a name) is preferred.
  */
 export function dedupeSuggestions(features: PhotonFeature[]): Place[] {
   const byShort = new Map<string, { place: Place; named: boolean }>();

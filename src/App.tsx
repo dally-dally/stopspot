@@ -28,7 +28,7 @@ export default function App() {
   const [radius, setRadius] = useState(800);
   const [filters, setFilters] = useState<Product[]>([]);
   const [selected, setSelected] = useState<Stop | null>(null);
-  // Fehler aus Adresssuche/Standort; Fehler beim Laden der Haltestellen kommen aus dem Hook
+  // Errors from address search/geolocation; errors while loading stops come from the hook
   const [inputError, setInputError] = useState<string | null>(null);
 
   const changeOrigin = useCallback((place: Place) => {
@@ -61,7 +61,7 @@ export default function App() {
   const resetFilters = () => setFilters([]);
 
   const { stops, source, asOf, loading: loadingStops, progress } = nearby;
-  // Aktive Filter bleiben sichtbar, auch wenn es am neuen Ort keine passende Haltestelle gibt.
+  // Active filters stay visible even if there is no matching stop at the new location.
   const available = PRODUCTS.filter(
     (p) => filters.includes(p) || stops.some((s) => s.products.includes(p)),
   );
@@ -113,7 +113,7 @@ export default function App() {
 
   return (
     <div className="flex h-dvh flex-col bg-slate-100 lg:flex-row">
-      {/* Desktop-Layout (ab lg); unterhalb davon rendert MobileLayout */}
+      {/* Desktop layout (from lg up); below that, MobileLayout renders */}
       <aside className="z-[1100] flex min-h-0 w-full flex-1 flex-col overflow-y-auto border-slate-200 bg-white shadow-xl lg:h-full lg:w-[420px] lg:flex-none lg:overflow-visible lg:border-r">
         <header className="border-b border-slate-100 p-5 pb-4">
           <div className="flex items-center gap-3">
@@ -159,7 +159,7 @@ export default function App() {
 
         {filterPanel}
 
-        {/* Ergebnisse */}
+        {/* Results */}
         <div className="space-y-3 p-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
           {selected && (
             <StopDetail
@@ -197,7 +197,7 @@ export default function App() {
         </footer>
       </aside>
 
-      {/* Karte */}
+      {/* Map */}
       <main className="relative h-[52dvh] min-h-[320px] shrink-0 lg:h-full lg:flex-1">
         <MapView
           origin={origin}

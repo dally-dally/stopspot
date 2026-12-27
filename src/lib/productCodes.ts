@@ -1,8 +1,8 @@
 import type { Product } from "./types";
 
 /**
- * Einbuchstabige Codes für die kompakte Haltestellen-Datei (src/data/stops-berlin.json).
- * Wird vom Generator-Script und von der App genutzt – daher ohne Laufzeit-Imports.
+ * One-letter codes for the compact stops file (src/data/stops-berlin.json).
+ * Used by both the generator script and the app – hence no runtime imports.
  */
 export const PRODUCT_CODES = {
   subway: "U",

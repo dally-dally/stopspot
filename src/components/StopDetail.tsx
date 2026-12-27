@@ -1,5 +1,11 @@
 import { useNow } from "../hooks/useNow";
-import { departureLabel, groupByDestination, hasDeparted, viaStop } from "../lib/departures";
+import {
+  departureLabel,
+  groupByDestination,
+  hasDeparted,
+  nextDepartures,
+  viaStop,
+} from "../lib/departures";
 import type { Departure, Product, Route, Stop } from "../lib/types";
 import {
   PRODUCT_META,
@@ -10,7 +16,7 @@ import {
 } from "../lib/products";
 
 const CLOCK_TICK_MS = 10_000;
-const DEPARTURES_PER_DIRECTION = 3;
+const DEPARTURES_PER_DESTINATION = 3;
 
 export default function StopDetail({
   stop,
@@ -31,7 +37,7 @@ export default function StopDetail({
   departuresStale: boolean;
   loadingDepartures: boolean;
   departureError: string | null;
-  /** Aktive Verkehrsmittel-Filter; departures enthält dann nur diese */
+  /** Active product filters; departures then contains only these */
   filters: Product[];
   onResetFilters: () => void;
   onClose: () => void;
@@ -136,15 +142,16 @@ export default function StopDetail({
           </p>
         )}
 
-        {/* Mobil scrollt das Sheet als Ganzes – keine verschachtelte Scrollfläche */}
+        {/* On mobile the sheet scrolls as a whole – no nested scroll area */}
         <div className="max-h-80 space-y-3 overflow-y-auto pr-1 max-lg:max-h-none max-lg:overflow-visible max-lg:pr-0">
           {groups.map((group) => (
             <div key={group.name}>
               <h5 className="mb-1.5 border-b border-slate-100 pb-1 text-[11px] font-semibold text-slate-500">
+                {group.arrow && <span aria-hidden>{group.arrow} </span>}
                 {group.label}
               </h5>
               <ul className="space-y-1.5">
-                {group.departures.slice(0, DEPARTURES_PER_DIRECTION).map((d, i) => {
+                {nextDepartures(group.departures, DEPARTURES_PER_DESTINATION).map((d, i) => {
                   const via = viaStop(d.direction);
                   return (
                     <li key={i} className="flex items-center gap-2.5 text-sm">

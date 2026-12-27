@@ -1,11 +1,11 @@
 /**
- * Erzeugt src/data/stops-berlin.json aus dem VBB-GTFS-Fahrplan.
+ * Generates src/data/stops-berlin.json from the VBB GTFS timetable.
  *
- *   npm run data:stops                 # lädt https://www.vbb.de/gtfs herunter
- *   npm run data:stops -- gtfs.zip     # nutzt ein bereits geladenes ZIP
+ *   npm run data:stops                 # downloads https://www.vbb.de/gtfs
+ *   npm run data:stops -- gtfs.zip     # uses an already downloaded ZIP
  *
- * Benötigt `unzip` (macOS/Linux vorinstalliert).
- * Daten: VBB Verkehrsverbund Berlin-Brandenburg GmbH, CC BY 4.0.
+ * Requires `unzip` (preinstalled on macOS/Linux).
+ * Data: VBB Verkehrsverbund Berlin-Brandenburg GmbH, CC BY 4.0.
  */
 import { spawn } from "node:child_process";
 import { createWriteStream } from "node:fs";
@@ -34,13 +34,13 @@ import {
 const GTFS_URL = "https://www.vbb.de/gtfs";
 const OUT_FILE = new URL("../src/data/stops-berlin.json", import.meta.url);
 
-// Berlin + ca. 3 km Rand, damit auch Haltestellen knapp hinter der Stadtgrenze im Umkreis auftauchen
+// Berlin plus a margin of about 3 km, so that stops just outside the city limits show up too
 const BBOX = { west: 13.04, south: 52.31, east: 13.81, north: 52.71 };
 
 const inBbox = (lat: number, lon: number) =>
   lat >= BBOX.south && lat <= BBOX.north && lon >= BBOX.west && lon <= BBOX.east;
 
-/** Liest eine Datei aus dem ZIP zeilenweise als Objekte (Spalten aus dem Header). */
+/** Reads a file from the ZIP line by line as objects (columns taken from the header). */
 async function* readCsv(zip: string, file: string): AsyncGenerator<Record<string, string>> {
   const unzip = spawn("unzip", ["-p", zip, file], { stdio: ["ignore", "pipe", "inherit"] });
   const exited = new Promise<number>((resolve) => unzip.on("close", resolve));
@@ -73,7 +73,7 @@ async function download(): Promise<{ zip: string; cleanup: () => Promise<void> }
 interface Station {
   parent?: { name: string; lat: number; lon: number };
   platforms: { name: string; lat: number; lon: number }[];
-  /** route_id → Anzahl Halte im Fahrplanzeitraum */
+  /** route_id → number of stop events in the timetable period */
   routes: Map<string, number>;
 }
 
@@ -86,7 +86,7 @@ async function main() {
     : await download();
 
   try {
-    // 1. Haltestellen im Berliner Umkreis, gruppiert nach Station
+    // 1. Stops in the Berlin area, grouped by station
     const stations = new Map<string, Station>();
     const stationOfStop = new Map<string, string>();
     const orphans: { id: string; name: string; lat: number; lon: number }[] = [];
@@ -99,12 +99,12 @@ async function main() {
 
     for await (const s of readCsv(zip, "stops.txt")) {
       const type = s.location_type || "0";
-      if (type !== "0" && type !== "1") continue; // Eingänge, Knoten usw. ignorieren
+      if (type !== "0" && type !== "1") continue; // Ignore entrances, nodes etc.
       const lat = Number(s.stop_lat);
       const lon = Number(s.stop_lon);
       if (!inBbox(lat, lon)) continue;
       const name = displayName(s.stop_name);
-      // Steige gehören zur Station ihres parent_station – deren DHID kann abweichen
+      // Platforms belong to the station of their parent_station – its DHID may differ
       const key = stationKey(s.parent_station || s.stop_id);
       if (!key) {
         if (type === "0") orphans.push({ id: s.stop_id, name, lat, lon });
@@ -119,7 +119,7 @@ async function main() {
       }
     }
 
-    // Steige ohne DHID: an gleichnamige Station in der Nähe hängen, sonst eigene Haltestelle
+    // Platforms without a DHID: attach to a nearby station of the same name, else a stop of their own
     const candidates = [...stations].map(([key, st]) => {
       const p = st.parent ?? st.platforms[0];
       return { key, name: p.name, lat: p.lat, lon: p.lon };
@@ -128,7 +128,7 @@ async function main() {
     for (const o of orphans) {
       const key = matchOrphan(o, candidates);
       if (key) attached++;
-      // Als neue Station auch Kandidat für weitere Masten gleichen Namens
+      // As a new station, also a candidate for further poles of the same name
       else candidates.push({ key: o.id, name: o.name, lat: o.lat, lon: o.lon });
       addPlatform(key ?? o.id, o.id, o);
     }
@@ -136,7 +136,7 @@ async function main() {
       `${stations.size} Stationen im Umkreis (${orphans.length} Steige ohne DHID, ${attached} davon zugeordnet)`,
     );
 
-    // 2. Linien
+    // 2. Lines
     const allRoutes: GtfsRoute[] = [];
     for await (const r of readCsv(zip, "routes.txt")) {
       const product = productForRoute(Number(r.route_type), r.route_short_name);
@@ -152,7 +152,7 @@ async function main() {
       if (routes.has(t.route_id)) routeOfTrip.set(t.trip_id, t.route_id);
     }
 
-    // 3. Welche Linie hält wo? stop_times.txt ist groß – deshalb ohne Objekt pro Zeile.
+    // 3. Which line stops where? stop_times.txt is large, so no object per row.
     const unzip = spawn("unzip", ["-p", zip, "stop_times.txt"], {
       stdio: ["ignore", "pipe", "inherit"],
     });
@@ -179,16 +179,16 @@ async function main() {
     }
     process.stdout.write("\n");
 
-    // 4. Kompakte Ausgabe: [id, name, lat, lon, Verkehrsmittel-Codes, Linien mit "|" getrennt]
+    // 4. Compact output: [id, name, lat, lon, product codes, lines separated by "|"]
     const round = (n: number) => Math.round(n * 1e5) / 1e5;
     const rows: [string, string, number, number, string, string][] = [];
     for (const [key, st] of stations) {
-      if (st.routes.size === 0) continue; // nicht (mehr) bedient
+      if (st.routes.size === 0) continue; // not served (any more)
       const lines = stationLines(
         [...st.routes].map(([id, stops]) => ({ route: routes.get(id)!, stops })),
         sev,
       );
-      if (lines.length === 0) continue; // nur kurzzeitiger Ersatzverkehr
+      if (lines.length === 0) continue; // only short-term replacement service
       const products = new Set(lines.map((l) => l.product));
       const point = st.parent ?? {
         name: st.platforms[0].name,
@@ -209,7 +209,7 @@ async function main() {
     }
     rows.sort((a, b) => a[0].localeCompare(b[0]));
 
-    // Eine Haltestelle pro Zeile, damit Updates im Git-Diff lesbar bleiben
+    // One stop per line, so that updates stay readable in the Git diff
     const json =
       `{"generated":${JSON.stringify(new Date().toISOString().slice(0, 10))},` +
       `"source":"VBB GTFS (CC BY 4.0)",\n"stops":[\n` +

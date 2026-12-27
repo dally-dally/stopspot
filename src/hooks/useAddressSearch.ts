@@ -13,7 +13,7 @@ interface Options {
 
 export function useAddressSearch({ onPlace, onError }: Options) {
   const [query, setQuery] = useState("");
-  // true, solange der Text vom Nutzer getippt und noch nicht übernommen wurde
+  // true while the text was typed by the user and has not been applied yet
   const [editing, setEditing] = useState(false);
   const [result, setResult] = useState<{ query: string; places: Place[] }>({
     query: "",
@@ -23,7 +23,7 @@ export function useAddressSearch({ onPlace, onError }: Options) {
   const [activeIndex, setActiveIndex] = useState(-1);
   const [suggesting, setSuggesting] = useState(false);
   const [resolving, setResolving] = useState(false);
-  // Jede neue Eingabe (Tippen, Auswahl, Suche, Kartenklick) macht ältere Antworten ungültig.
+  // Every new input (typing, selection, search, map click) invalidates older responses.
   const resolveSeq = useRef(0);
 
   const trimmed = query.trim();
@@ -52,7 +52,7 @@ export function useAddressSearch({ onPlace, onError }: Options) {
     };
   }, [trimmed, editing]);
 
-  /** Setzt den Text im Suchfeld, ohne eine neue Vorschlagssuche auszulösen. */
+  /** Sets the text in the search box without triggering a new suggestion search. */
   const showPlace = useCallback((place: Place) => {
     setQuery(place.short);
     setEditing(false);
@@ -64,14 +64,14 @@ export function useAddressSearch({ onPlace, onError }: Options) {
     onPlace(place);
   };
 
-  /** Auswahl aus der Vorschlagsliste – verwirft eine evtl. noch laufende Suche. */
+  /** Selection from the suggestion list – discards a search that may still be running. */
   const choose = (place: Place) => {
     resolveSeq.current++;
     setResolving(false);
     apply(place);
   };
 
-  /** Kartenklick/Standort: Startpunkt gilt sofort, die Adresse wird im Suchfeld nachgereicht. */
+  /** Map click/geolocation: the origin applies immediately, the address is filled in later. */
   const pickPoint = async (p: GeoPoint) => {
     const seq = ++resolveSeq.current;
     setResolving(false);

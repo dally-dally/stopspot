@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { dedupeSuggestions, parseNominatimPlace, parsePhotonFeature } from "./geocoding";
 
 describe("parsePhotonFeature", () => {
-  it("baut Kurzlabel aus Straße, Hausnummer und Bezirk", () => {
+  it("builds the short label from street, house number and district", () => {
     const place = parsePhotonFeature({
       geometry: { coordinates: [13.3888764, 52.4895356] },
       properties: {
@@ -24,7 +24,7 @@ describe("parsePhotonFeature", () => {
     });
   });
 
-  it("nutzt den Namen, wenn es keine Straße gibt", () => {
+  it("uses the name if there is no street", () => {
     const place = parsePhotonFeature({
       geometry: { coordinates: [13.4, 52.5] },
       properties: { name: "Tempelhofer Feld", city: "Berlin" },
@@ -34,7 +34,7 @@ describe("parsePhotonFeature", () => {
 });
 
 describe("parseNominatimPlace", () => {
-  it("baut Kurzlabel wie bisher", () => {
+  it("builds the short label as before", () => {
     const place = parseNominatimPlace({
       place_id: 1,
       display_name: "5, Bergmannstraße, Kreuzberg, Berlin",
@@ -53,7 +53,7 @@ describe("dedupeSuggestions", () => {
     properties: { osm_type: "N", osm_id: name ? name.length : 0, name, street: "Torstraße", housenumber: "1", district: "Mitte" },
   });
 
-  it("fasst Geschäfte an derselben Adresse zusammen und bevorzugt die reine Adresse", () => {
+  it("merges shops at the same address and prefers the plain address", () => {
     const places = dedupeSuggestions([at("Soho House"), at("The Store"), at()]);
     expect(places).toHaveLength(1);
     expect(places[0].label).toBe("Torstraße 1, Deutschland");

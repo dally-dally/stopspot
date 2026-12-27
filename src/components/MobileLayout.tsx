@@ -24,7 +24,7 @@ import StopList from "./StopList";
 type Details = ReturnType<typeof useStopDetails>;
 
 interface Props {
-  /** Handy quer: Seitenpanel statt Bottom Sheet */
+  /** Phone in landscape: side panel instead of bottom sheet */
   landscape: boolean;
   search: AddressSearch;
   origin: Place | null;
@@ -46,7 +46,7 @@ interface Props {
   examples: string[];
 }
 
-/** Höhe/Breite eines Elements, aktualisiert bei Größenänderung. */
+/** Height/width of an element, updated on size changes. */
 function useSize(ref: RefObject<HTMLElement | null>, active: boolean) {
   const [size, setSize] = useState({ width: 0, bottom: 0 });
   useLayoutEffect(() => {
@@ -73,8 +73,8 @@ export default function MobileLayout(props: Props) {
   const topBar = useSize(topBarRef, !landscape);
   const panel = useSize(panelRef, landscape);
 
-  // Neuer Startpunkt → Liste halb öffnen, damit Karte und Ergebnisse sichtbar sind.
-  // (State-Anpassung während des Renderns statt Effekt, vermeidet ein Zwischenbild.)
+  // New origin → open the list halfway, so that both map and results are visible.
+  // (State adjustment during render instead of an effect, avoids an intermediate frame.)
   const [prevOrigin, setPrevOrigin] = useState(origin);
   const listScroll = useRef(0);
   if (origin !== prevOrigin) {
@@ -97,7 +97,7 @@ export default function MobileLayout(props: Props) {
     onSelect(null);
   }, [selected, onSelect]);
 
-  // Detail ↔ Liste: Scrollposition und Fokus mitnehmen
+  // Detail ↔ list: carry over scroll position and focus
   const shownId = selected?.id ?? null;
   const prevShown = useRef<string | null>(null);
   useLayoutEffect(() => {
@@ -118,7 +118,7 @@ export default function MobileLayout(props: Props) {
     prevShown.current = shownId;
   }, [shownId]);
 
-  // Neuer Startpunkt: alte Listenposition verwerfen
+  // New origin: discard the old list position
   useEffect(() => {
     listScroll.current = 0;
   }, [origin]);
@@ -129,7 +129,7 @@ export default function MobileLayout(props: Props) {
     <Summary
       {...props}
       onBack={back}
-      // Kopf im Querformat ist zugleich der Auf-/Zuklapp-Schalter
+      // In landscape, the header doubles as the expand/collapse toggle
       landscapeToggle={
         landscape
           ? {
@@ -162,7 +162,7 @@ export default function MobileLayout(props: Props) {
           />
         </div>
       )}
-      {/* Liste bleibt gemountet, damit die Scrollposition erhalten bleibt */}
+      {/* The list stays mounted to keep its scroll position */}
       <div hidden={!!selected}>
         <ListContent {...props} onSelect={select} />
       </div>
@@ -259,7 +259,7 @@ export default function MobileLayout(props: Props) {
   );
 }
 
-/** Kopfzeile: im eingeklappten Zustand das Einzige, was man vom Inhalt sieht. */
+/** Header: the only part of the content visible in the collapsed state. */
 function Summary({
   origin,
   radius,

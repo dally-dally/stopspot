@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from "react";
 
-/** Liefert schon beim ersten Rendern den richtigen Wert, damit das Layout nicht springt. */
+/** Returns the correct value on the very first render, so that the layout does not jump. */
 export function useMediaQuery(query: string): boolean {
   const subscribe = useCallback(
     (onChange: () => void) => {
@@ -14,7 +14,7 @@ export function useMediaQuery(query: string): boolean {
 }
 
 export const DESKTOP_QUERY = "(min-width: 1024px)";
-/** Handy quer: wenig Höhe, daher Seitenpanel statt Bottom Sheet. */
+/** Phone in landscape: little height, hence a side panel instead of the bottom sheet. */
 export const PHONE_LANDSCAPE_QUERY = "(orientation: landscape) and (max-height: 540px)";
 export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 

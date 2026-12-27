@@ -37,6 +37,7 @@ geänderte Style-URL.
 | Haltestellen (offline)    | [VBB-Fahrplandaten (GTFS)](https://www.vbb.de/vbb-services/api-open-data/datensaetze/), mitgeliefert | CC BY 4.0, © VBB Verkehrsverbund Berlin-Brandenburg GmbH |
 | Haltestellen (Reserve)    | [Overpass API](https://overpass-api.de) / OpenStreetMap                | nur wenn die Offline-Datei nicht lädt; ohne Live-Abfahrten |
 | Live-Abfahrten            | [v6.bvg.transport.rest](https://v6.bvg.transport.rest), Ersatz: [v6.vbb.transport.rest](https://v6.vbb.transport.rest) | VBB springt ein, wenn die BVG nach 3 s nicht antwortet oder einen Fehler liefert |
+| Fußweg-Routing            | [OSRM (FOSSGIS)](https://routing.openstreetmap.de)                     | Fallback: Luftlinie |
 
 Reihenfolge der Haltestellensuche (`findStops` in `src/lib/stops.ts`):
 
@@ -46,7 +47,6 @@ Reihenfolge der Haltestellensuche (`findStops` in `src/lib/stops.ts`):
 3. Nur wenn die Offline-Datei nicht lädt: OpenStreetMap.
 
 Unter der Liste steht, woher die Daten kommen (grün „Live: BVG“, gelb „Offline: …“).
-| Fußweg-Routing            | [OSRM (FOSSGIS)](https://routing.openstreetmap.de)                     | Fallback: Luftlinie |
 
 ## Abfahrten nach Richtung
 

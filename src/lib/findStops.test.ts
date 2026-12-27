@@ -23,7 +23,7 @@ const liveStop = {
   lines: [{ name: "U6" }],
 };
 
-// Frischer Modulzustand pro Test (die BVG-Sperre liegt im Modul)
+// Fresh module state per test (the BVG cooldown lives in the module)
 const load = async () => {
   vi.resetModules();
   return { ...(await import("./stops")), ...(await import("./bvgStatus")) };
@@ -32,15 +32,15 @@ const load = async () => {
 describe("findStops", () => {
   let fetchMock: ReturnType<typeof vi.fn>;
   beforeEach(() => {
-    // Die BVG-Sperre liegt auch in sessionStorage; das gibt es ab Node 25 global und
-    // überlebt vi.resetModules().
+    // The BVG cooldown is also kept in sessionStorage, which is global from Node 25 on and
+    // survives vi.resetModules().
     globalThis.sessionStorage?.clear();
     fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it("nutzt die Live-Daten, wenn die BVG antwortet", async () => {
+  it("uses the live data if BVG responds", async () => {
     fetchMock.mockResolvedValue(new Response(JSON.stringify([liveStop])));
     const { findStops } = await load();
     const result = await findStops(bergmannstr5, 800);
@@ -48,7 +48,7 @@ describe("findStops", () => {
     expect(result.stops[0].name).toBe("U Mehringdamm");
   });
 
-  it("fällt bei einem Fehler sofort auf die Offline-Daten zurück", async () => {
+  it("falls back to the offline data immediately on an error", async () => {
     fetchMock.mockResolvedValue(new Response("", { status: 503 }));
     const { findStops } = await load();
     const result = await findStops(bergmannstr5, 800);
@@ -56,16 +56,16 @@ describe("findStops", () => {
     expect(result.stops.map((s) => s.id)).toEqual(["900017101"]);
   });
 
-  it("nimmt die Offline-Daten auch, wenn die BVG nichts findet", async () => {
+  it("also uses the offline data if BVG finds nothing", async () => {
     fetchMock.mockResolvedValue(new Response("[]"));
     const { findStops } = await load();
     expect((await findStops(bergmannstr5, 800)).source).toBe("vbb");
   });
 
   it(
-    "wartet höchstens BVG_TIMEOUT_MS und überspringt die BVG danach",
+    "waits at most BVG_TIMEOUT_MS and skips BVG afterwards",
     async () => {
-      // hängt, bis das Signal abbricht – wie die BVG-API, wenn sie down ist
+      // hangs until the signal aborts – like the BVG API when it is down
       fetchMock.mockImplementation(
         (_url: string, init: RequestInit) =>
           new Promise((_, reject) =>
@@ -81,7 +81,7 @@ describe("findStops", () => {
       expect(waited).toBeGreaterThanOrEqual(BVG_TIMEOUT_MS - 50);
       expect(waited).toBeLessThan(BVG_TIMEOUT_MS + 1000);
 
-      // zweite Suche: kein erneuter Versuch, sofort offline
+      // second search: no new attempt, offline right away
       const t1 = Date.now();
       expect((await findStops(bergmannstr5, 800)).source).toBe("vbb");
       expect(Date.now() - t1).toBeLessThan(100);
@@ -90,7 +90,7 @@ describe("findStops", () => {
     10_000,
   );
 
-  it("bricht bei Abort ab statt auf Offline-Daten auszuweichen", async () => {
+  it("stops on abort instead of falling back to offline data", async () => {
     fetchMock.mockImplementation(
       (_url: string, init: RequestInit) =>
         new Promise((_, reject) =>

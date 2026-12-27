@@ -4,13 +4,14 @@ import {
   groupByDestination,
   hasDeparted,
   hasLiveDepartures,
+  nextDepartures,
   parseDepartures,
   shortDestination,
   viaStop,
 } from "./departures";
 
 describe("parseDepartures", () => {
-  it("akzeptiert Array und {departures}-Objekt, rechnet Verspätung in Minuten", () => {
+  it("accepts an array and a {departures} object, converts delays to minutes", () => {
     const raw = {
       departures: [
         {
@@ -39,14 +40,14 @@ describe("parseDepartures", () => {
     expect(parseDepartures(raw.departures)).toHaveLength(1);
   });
 
-  it("ignoriert unbekannte Produkte statt abzustürzen", () => {
+  it("ignores unknown products instead of crashing", () => {
     const [d] = parseDepartures([{ line: { name: "X", product: "zeppelin" } }]);
     expect(d.product).toBeNull();
     expect(d.line).toBe("X");
   });
 });
 
-it("kürzt Endstationen für die Überschrift", () => {
+it("shortens destinations for the heading", () => {
   expect(shortDestination("S+U Alexanderplatz Bhf (Berlin)")).toBe("Alexanderplatz");
   expect(shortDestination("S Oranienburg Bhf")).toBe("Oranienburg");
   expect(shortDestination("S+U Berlin Hauptbahnhof [Gleis 1-8]")).toBe("Berlin Hauptbahnhof");
@@ -56,7 +57,7 @@ it("kürzt Endstationen für die Überschrift", () => {
   expect(shortDestination("U Leopoldplatz via S+U Wedding")).toBe("Leopoldplatz");
 });
 
-it("liest den Zwischenhalt aus der Richtung", () => {
+it("reads the via stop from the direction", () => {
   expect(viaStop("S+U Zoologischer Garten via Potsdamer Platz")).toBe("Potsdamer Platz");
   expect(viaStop("S Oranienburg Bhf")).toBeNull();
 });
@@ -68,7 +69,7 @@ describe("groupByDestination", () => {
     destination: { location: { latitude, longitude } },
   });
 
-  it("gruppiert je Endstation mit Himmelsrichtung, im Uhrzeigersinn ab Norden", () => {
+  it("groups by destination with compass direction, clockwise from north", () => {
     const groups = groupByDestination(
       parseDepartures([
         to("Steinstücken", 52.38905, 13.12988),
@@ -78,14 +79,14 @@ describe("groupByDestination", () => {
       ]),
       mexikoplatz,
     );
-    expect(groups.map((g) => [g.label, g.departures.length])).toEqual([
-      ["↑ Richtung Oranienburg (Norden)", 2],
-      ["→ Richtung Rathaus Zehlendorf (Osten)", 1],
-      ["↙ Richtung Steinstücken (Südwesten)", 1],
+    expect(groups.map((g) => [g.arrow, g.label, g.departures.length])).toEqual([
+      ["↑", "Richtung Oranienburg (Norden)", 2],
+      ["→", "Richtung Rathaus Zehlendorf (Osten)", 1],
+      ["↙", "Richtung Steinstücken (Südwesten)", 1],
     ]);
   });
 
-  it("sortiert bei gleicher Richtung nach U, S, Tram, Bus", () => {
+  it("sorts by U, S, tram, bus within the same direction", () => {
     const north = (direction: string, product: string) => ({
       ...to(direction, 52.6, 13.2321),
       line: { name: "x", product },
@@ -102,7 +103,7 @@ describe("groupByDestination", () => {
     expect(groups.map((g) => g.name)).toEqual(["D U-Bahn", "C S-Bahn", "Bahnhof Tram", "Am Bus"]);
   });
 
-  it("fasst verschiedene Schreibweisen und Wege zum selben Ziel zusammen", () => {
+  it("merges different spellings and routes to the same destination", () => {
     const groups = groupByDestination(
       parseDepartures([
         to("Nauen", 52.6129, 12.8861),
@@ -118,8 +119,8 @@ describe("groupByDestination", () => {
     ]);
   });
 
-  it("nennt bei Schleifenfahrten zurück zur Haltestelle keine Himmelsrichtung", () => {
-    // Bus 114 ab S Wannsee: Richtung „Heckeshorn“, Endstation laut Schnittstelle S Wannsee
+  it("gives no compass direction for loop trips back to the stop", () => {
+    // Bus 114 from S Wannsee: direction "Heckeshorn", but the API gives S Wannsee as the terminus
     const groups = groupByDestination(
       parseDepartures([to("Heckeshorn", 52.4205, 13.1795)]),
       { lat: 52.4214, lon: 13.1793 },
@@ -127,20 +128,36 @@ describe("groupByDestination", () => {
     expect(groups.map((g) => g.label)).toEqual(["Richtung Heckeshorn"]);
   });
 
-  it("lässt die Himmelsrichtung bei Ringbahn und fehlenden Koordinaten weg", () => {
+  it("omits the compass direction for ring lines and missing coordinates", () => {
     const groups = groupByDestination(
       parseDepartures([{ direction: "Irgendwo" }, to("Ringbahn S41 ⟳", 52.6, 13.4)]),
       mexikoplatz,
     );
     expect(groups.map((g) => g.label)).toEqual(["Richtung Irgendwo", "Ringbahn S41 ⟳"]);
+    expect(groups.map((g) => g.arrow)).toEqual([null, null]);
   });
 });
 
-describe("Abfahrtszeit", () => {
+describe("nextDepartures", () => {
+  const trips = (pattern: string) =>
+    parseDepartures([...pattern].map((c, i) => ({ line: { name: `${i}` }, cancelled: c === "x" })));
+  const shown = (pattern: string) => nextDepartures(trips(pattern), 3).map((d) => d.line);
+
+  it("shows cancelled trips in addition to the running ones", () => {
+    expect(shown("ooooo")).toEqual(["0", "1", "2"]);
+    expect(shown("xoxoox")).toEqual(["0", "1", "2", "3", "4"]);
+  });
+
+  it("limits cancelled trips without hiding later departures", () => {
+    expect(shown("xxxxxo")).toEqual(["0", "1", "2", "5"]);
+  });
+});
+
+describe("departure time", () => {
   const planned = "2026-10-11T12:05:00+02:00";
   const at = (iso: string) => new Date(iso).getTime();
 
-  it("zählt mit der übergebenen Zeit herunter", () => {
+  it("counts down with the given time", () => {
     const [d] = parseDepartures([{ when: planned, plannedWhen: planned }]);
     expect(departureLabel(d, at("2026-10-11T12:02:00+02:00"))).toMatch(/^3 Min · /);
     expect(departureLabel(d, at(planned))).toMatch(/^jetzt · /);
@@ -148,14 +165,14 @@ describe("Abfahrtszeit", () => {
     expect(hasDeparted(d, at("2026-10-11T12:06:30+02:00"))).toBe(true);
   });
 
-  it("markiert Ausfälle und zeigt nur die Planzeit", () => {
+  it("marks cancelled trips and shows only the planned time", () => {
     const [d] = parseDepartures([{ when: null, plannedWhen: planned, cancelled: true }]);
     expect(d.cancelled).toBe(true);
     expect(departureLabel(d, at("2026-10-11T12:02:00+02:00"))).toMatch(/^\d{2}:05$/);
   });
 });
 
-it("hat keine Live-Abfahrten für OSM-Haltestellen", () => {
+it("has no live departures for OSM stops", () => {
   expect(hasLiveDepartures("osm-123")).toBe(false);
   expect(hasLiveDepartures("vbb-8010205")).toBe(false);
   expect(hasLiveDepartures("900100003")).toBe(true);

@@ -4,7 +4,7 @@ import "./index.css";
 import App from "./App";
 import { loadVbbStops } from "./lib/vbbStops";
 
-// Haltestellen schon beim Start laden, damit die erste Suche sofort Ergebnisse hat.
+// Load the stops at startup, so that the first search has results immediately.
 loadVbbStops().catch(() => {});
 
 createRoot(document.getElementById("root")!).render(

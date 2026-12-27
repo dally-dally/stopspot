@@ -7,7 +7,7 @@ export class HttpError extends Error {
   }
 }
 
-/** Nur durch den Aufrufer abgebrochen – Timeouts zählen als echter Fehler. */
+/** Only aborted by the caller – timeouts count as real errors. */
 export function isAbortError(e: unknown): boolean {
   return e instanceof DOMException && e.name === "AbortError";
 }

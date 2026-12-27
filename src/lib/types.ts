@@ -1,4 +1,4 @@
-/** Zugleich die Anzeige- und Sortierreihenfolge */
+/** Also defines the display and sort order */
 export const PRODUCTS = [
   "subway",
   "suburban",
@@ -40,7 +40,7 @@ export interface Departure {
   line: string;
   product: Product | null;
   direction: string;
-  /** Endstation, falls die Schnittstelle sie mitliefert */
+  /** Terminus, if the API provides it */
   destination: GeoPoint | null;
   when: string | null;
   plannedWhen: string | null;
