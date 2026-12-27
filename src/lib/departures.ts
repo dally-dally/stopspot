@@ -11,7 +11,7 @@ export interface BvgDeparture {
   plannedWhen?: string | null;
   delay?: number | null;
   platform?: string | null;
-  /** Fahrt fällt aus; „when“ ist dann null, „plannedWhen“ bleibt gesetzt */
+  /** Trip is cancelled; "when" is null then, "plannedWhen" stays set */
   cancelled?: boolean;
 }
 
@@ -44,7 +44,7 @@ const COMPASS = [
   { arrow: "↖", name: "Nordwesten" },
 ] as const;
 
-/** Näher liegt die Endstation praktisch an der Haltestelle selbst (Schleifenfahrt). */
+/** Any closer, and the terminus is practically the stop itself (loop trip). */
 const MIN_COMPASS_DISTANCE_M = 150;
 
 const VIA = /\s+via\s+(.+)$/;
@@ -56,7 +56,7 @@ export function viaStop(direction: string): string | null {
 
 /**
  * "S+U Alexanderplatz Bhf (Berlin) [Gleis 1-8]" → "Alexanderplatz", "Nauen, Bahnhof" → "Nauen".
- * Ein „via …“ fällt weg, damit alle Fahrten zum selben Ziel in einer Gruppe landen.
+ * "via …" is dropped, so that all trips to the same destination end up in one group.
  */
 export function shortDestination(name: string): string {
   return name
@@ -68,7 +68,7 @@ export function shortDestination(name: string): string {
     .trim();
 }
 
-/** Rang des Verkehrsmittels nach der Reihenfolge in PRODUCTS: U, S, Tram, Bus, … */
+/** Rank of the product by its order in PRODUCTS: U, S, tram, bus, … */
 function productRank(departures: Departure[]): number {
   return Math.min(
     ...departures.map((d) => (d.product ? PRODUCTS.indexOf(d.product) : PRODUCTS.length)),
@@ -76,11 +76,11 @@ function productRank(departures: Departure[]): number {
 }
 
 /**
- * Eine Gruppe je Endstation, beschriftet mit der Himmelsrichtung, in der sie (Luftlinie ab
- * der Haltestelle) liegt. Sortiert im Uhrzeigersinn ab Norden, bei gleicher Richtung nach
- * Verkehrsmittel, dann nach Name; innerhalb einer Gruppe bleibt die Zeitfolge.
- * Schleifenfahrten enden wieder an der Haltestelle und haben deshalb keine Himmelsrichtung.
- * Der Pfeil ist vom Text getrennt, damit Screenreader ihn nicht vorlesen.
+ * One group per destination, labeled with its compass direction (as the crow flies from the
+ * stop). Sorted clockwise from north, within the same direction by product, then by name;
+ * each group keeps the chronological order.
+ * Loop trips end at the stop itself and therefore have no compass direction.
+ * The arrow is separate from the text, so that screen readers do not read it out.
  */
 export function groupByDestination(departures: Departure[], from: GeoPoint) {
   const groups = new Map<
@@ -88,7 +88,7 @@ export function groupByDestination(departures: Departure[], from: GeoPoint) {
     { name: string; label: string; arrow: string | null; order: number; departures: Departure[] }
   >();
   for (const d of departures) {
-    // Die „Endstation“ der Ringbahn ist ein beliebiger Punkt auf dem Ring
+    // The "terminus" of the ring line is an arbitrary point on the ring
     const ring = d.direction.startsWith("Ringbahn");
     const name = ring ? d.direction : shortDestination(d.direction);
     let group = groups.get(name);
@@ -121,8 +121,8 @@ export function groupByDestination(departures: Departure[], from: GeoPoint) {
 }
 
 /**
- * Die nächsten „count“ Fahrten, die wirklich fahren. Ausfälle dazwischen bleiben sichtbar,
- * ohne einen Platz zu belegen – höchstens „count“, falls eine Linie ganz ausfällt.
+ * The next "count" trips that actually run. Cancelled trips in between stay visible without
+ * using up a slot – at most "count" of them, in case a whole line is cancelled.
  */
 export function nextDepartures(departures: Departure[], count: number): Departure[] {
   const shown: Departure[] = [];
@@ -142,7 +142,7 @@ function departureTime(d: Departure): number | null {
   return iso ? new Date(iso).getTime() : null;
 }
 
-/** Seit über einer Minute weg – relevant, wenn die Daten gerade nicht aktualisiert werden. */
+/** Left more than a minute ago – relevant when the data is currently not being refreshed. */
 export function hasDeparted(d: Departure, now: number): boolean {
   const time = departureTime(d);
   return time !== null && time < now - 60_000;
@@ -160,8 +160,8 @@ export function departureLabel(d: Departure, now: number): string {
 }
 
 /**
- * Live-Abfahrten gibt es nur für HAFAS-IDs (900xxxxxx). Haltestellen aus dem OSM-Fallback
- * („osm-…“) und VBB-Haltestellen ohne HAFAS-ID („vbb-…“) haben keine.
+ * Live departures only exist for HAFAS IDs (900xxxxxx). Stops from the OSM fallback
+ * ("osm-…") and VBB stops without a HAFAS ID ("vbb-…") have none.
  */
 export function hasLiveDepartures(stopId: string): boolean {
   return /^9\d{8}$/.test(stopId);
@@ -176,7 +176,7 @@ async function departuresFrom(
   timeout: number,
   signal?: AbortSignal,
 ): Promise<Departure[]> {
-  // Schon die Schnittstelle filtert, sonst verdrängen andere Verkehrsmittel die gesuchten
+  // Let the API do the filtering, otherwise other products crowd out the requested ones
   const filter = products.length
     ? PRODUCTS.map((p) => `&${p}=${products.includes(p)}`).join("")
     : "";
@@ -186,7 +186,7 @@ async function departuresFrom(
   try {
     return parseDepartures(await fetchJson(url, { signal, timeout }));
   } catch (e) {
-    // 4xx betrifft nur diese Anfrage (z. B. unbekannte ID), nicht die ganze Schnittstelle.
+    // 4xx only concerns this request (e.g. an unknown ID), not the whole API.
     const outage = !(e instanceof HttpError && e.status < 500);
     if (host === "bvg" && outage && !isAbortError(e)) markBvgUnavailable();
     throw e;
@@ -194,9 +194,9 @@ async function departuresFrom(
 }
 
 /**
- * Abfahrten von der BVG, bei Fehler oder Timeout vom VBB (gleiche IDs, gleiches Format).
- * War die BVG gerade erst nicht erreichbar, kommt der VBB zuerst dran.
- * Ohne „products“ kommen alle Verkehrsmittel.
+ * Departures from BVG, or from VBB on error or timeout (same IDs, same format).
+ * If BVG was unavailable just now, VBB is asked first.
+ * Without "products", all products are returned.
  */
 export async function getDepartures(
   stopId: string,

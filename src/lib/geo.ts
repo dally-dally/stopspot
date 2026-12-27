@@ -1,13 +1,13 @@
 import type { GeoPoint } from "./types";
 
-/** Himmelsrichtung von a nach b in Grad: 0 = Norden, 90 = Osten. Genau genug innerhalb der Region. */
+/** Bearing from a to b in degrees: 0 = north, 90 = east. Accurate enough within the region. */
 export function bearing(a: GeoPoint, b: GeoPoint): number {
   const east = (b.lon - a.lon) * Math.cos((a.lat * Math.PI) / 180);
   const north = b.lat - a.lat;
   return ((Math.atan2(east, north) * 180) / Math.PI + 360) % 360;
 }
 
-/** Luftlinie in Metern (gerundet). */
+/** Straight-line distance in meters (rounded). */
 export function haversine(a: GeoPoint, b: GeoPoint): number {
   const R = 6371000;
   const dLat = ((b.lat - a.lat) * Math.PI) / 180;

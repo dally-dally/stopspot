@@ -4,14 +4,14 @@ import { fetchJson, HttpError, isAbortError } from "./http";
 import type { GeoPoint, Product, Stop, StopSource } from "./types";
 import { loadVbbStops, nearbyVbbStops } from "./vbbStops";
 
-/** Obergrenze für Liste und Karte. Bei 3 km Umkreis sind es in Berlin bis ~200 Haltestellen. */
+/** Upper limit for list and map. A 3 km radius in Berlin contains up to ~200 stops. */
 const MAX_STOPS = 300;
 const MAX_LINES = 14;
 
-/** Zwischenstände für die Ladeanzeige. */
+/** Intermediate states for the loading indicator. */
 export type StopsProgress =
-  | "vbb-unavailable" // Offline-Datei nicht ladbar, Fallback auf OSM
-  | "osm-busy"; // Overpass ausgelastet, zweiter Versuch
+  | "vbb-unavailable" // offline file could not be loaded, falling back to OSM
+  | "osm-busy"; // Overpass overloaded, second attempt
 
 /* ------------------------------------------------------------------- BVG */
 
@@ -52,7 +52,7 @@ export function parseBvgStops(center: GeoPoint, data: BvgLocation[]): Stop[] {
     ];
     stops.push({
       id: String(d.id),
-      // wie in den Offline-Daten ohne redundanten Ortszusatz
+      // without the redundant city suffix, as in the offline data
       name: d.name.replace(/\s*\(Berlin\)/, ""),
       lat,
       lon,
@@ -90,13 +90,12 @@ export function classifyOsm(tags: Record<string, string>): Product[] {
   return [...out];
 }
 
-/** In OSM ist jeder Bahnsteig/Mast ein eigener Knoten; große Umsteigeknoten sind weitläufig. */
+/** In OSM every platform/pole is its own node; large interchanges are spread out. */
 const SAME_STOP_MAX_DISTANCE = 600;
 
 /**
- * Fasst Knoten mit gleichem Namen zu einer Haltestelle zusammen (die nächstgelegene
- * gewinnt) – aber nur, wenn sie nah beieinander liegen. Zwei „Hauptstraße“ in
- * verschiedenen Kiezen bleiben getrennt.
+ * Merges nodes of the same name into one stop (the nearest one wins) – but only if they are
+ * close to each other. Two stops named "Hauptstraße" in different neighborhoods stay separate.
  */
 export function mergeStopsByName(stops: Stop[]): Stop[] {
   const groups = new Map<string, Stop[]>();
@@ -149,7 +148,7 @@ out body 120;`;
   try {
     data = await request();
   } catch (e) {
-    // 429/504 = Server ausgelastet – ein zweiter Versuch klappt oft.
+    // 429/504 = server overloaded – a second attempt often works.
     if (!(e instanceof HttpError && (e.status === 429 || e.status === 504))) throw e;
     onBusy?.();
     await new Promise((r) => setTimeout(r, 1500));
@@ -188,9 +187,9 @@ function sortStops(stops: Stop[]): Stop[] {
 type StopsResult = { stops: Stop[]; source: StopSource; asOf?: string };
 
 /**
- * 1. BVG-Schnittstelle (live), max. BVG_TIMEOUT_MS.
- * 2. Kein Treffer, Fehler oder Timeout → mitgelieferte VBB-Fahrplandaten (offline, sofort).
- * 3. Nur falls die Offline-Datei nicht lädt → OpenStreetMap über Overpass.
+ * 1. BVG API (live), at most BVG_TIMEOUT_MS.
+ * 2. No result, error or timeout → bundled VBB timetable data (offline, immediate).
+ * 3. Only if the offline file fails to load → OpenStreetMap via Overpass.
  */
 export async function findStops(
   center: GeoPoint,

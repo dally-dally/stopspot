@@ -3,16 +3,16 @@ import { classifyOsm, mergeStopsByName, parseBvgStops } from "./stops";
 import type { Stop } from "./types";
 
 describe("classifyOsm", () => {
-  it("erkennt S+U-Bahnhöfe am Namen", () => {
+  it("recognizes S+U stations by name", () => {
     expect(classifyOsm({ name: "S+U Alexanderplatz" }).sort()).toEqual(["suburban", "subway"]);
   });
 
-  it("erkennt Bus- und Tramhaltestellen an Tags", () => {
+  it("recognizes bus and tram stops by tags", () => {
     expect(classifyOsm({ name: "Hackescher Markt", highway: "bus_stop" })).toEqual(["bus"]);
     expect(classifyOsm({ name: "Hackescher Markt", railway: "tram_stop" })).toEqual(["tram"]);
   });
 
-  it("stuft unbekannte Bahnhöfe als Regionalverkehr ein", () => {
+  it("classifies unknown stations as regional", () => {
     expect(classifyOsm({ name: "Irgendwo", railway: "station" })).toEqual(["regional"]);
   });
 });
@@ -29,7 +29,7 @@ const stop = (id: string, name: string, lat: number, lon: number, extra: Partial
 });
 
 describe("mergeStopsByName", () => {
-  it("fasst nahe Knoten gleichen Namens zusammen, inkl. S/U-Präfix", () => {
+  it("merges nearby nodes of the same name, incl. S/U prefix", () => {
     const merged = mergeStopsByName([
       stop("1", "U Mehringdamm", 52.4935, 13.3881, { distance: 100, products: ["subway"] }),
       stop("2", "Mehringdamm", 52.4937, 13.3884, { distance: 120, lines: ["M19"] }),
@@ -40,7 +40,7 @@ describe("mergeStopsByName", () => {
     expect(merged[0].lines).toEqual(["M19"]);
   });
 
-  it("lässt weit entfernte Haltestellen gleichen Namens getrennt", () => {
+  it("keeps distant stops of the same name separate", () => {
     const merged = mergeStopsByName([
       stop("1", "Hauptstraße", 52.48, 13.35, { distance: 500 }),
       stop("2", "Hauptstraße", 52.5, 13.35, { distance: 2500 }),
@@ -48,7 +48,7 @@ describe("mergeStopsByName", () => {
     expect(merged.map((s) => s.id)).toEqual(["1", "2"]);
   });
 
-  it("verändert die Eingabe nicht", () => {
+  it("does not modify the input", () => {
     const input = [
       stop("1", "A", 52.5, 13.4, { products: ["bus"] }),
       stop("2", "A", 52.5, 13.4, { products: ["tram"] }),
@@ -59,7 +59,7 @@ describe("mergeStopsByName", () => {
 });
 
 describe("parseBvgStops", () => {
-  it("übernimmt nur Haltestellen mit Koordinaten und Verkehrsmitteln", () => {
+  it("only accepts stops with coordinates and products", () => {
     const stops = parseBvgStops({ lat: 52.5, lon: 13.4 }, [
       {
         type: "stop",

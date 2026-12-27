@@ -11,7 +11,7 @@ import {
   type MapMouseEvent,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-// MapLibre sucht den Worker neben seinem Modul; Vites Dep-Optimizer verschiebt das Modul aber.
+// MapLibre looks for the worker next to its module, but Vite's dep optimizer moves the module.
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import type { GeoPoint, Product, Stop } from "../../lib/types";
 import { PRODUCTS } from "../../lib/types";
@@ -22,7 +22,7 @@ import { BERLIN, TOUCH_TARGET, type MapViewProps } from "./types";
 
 setWorkerUrl(workerUrl);
 
-/** Vektorkarten von OpenFreeMap: kostenlos, ohne Key, ohne Nutzungslimit. */
+/** Vector maps from OpenFreeMap: free, no key, no usage limit. */
 const STYLES = {
   positron: "https://tiles.openfreemap.org/styles/positron",
   liberty: "https://tiles.openfreemap.org/styles/liberty",
@@ -31,25 +31,25 @@ const STYLES = {
 } as const;
 type StyleName = keyof typeof STYLES;
 
-/** Zum Vergleichen per URL umschaltbar, z. B. ?style=liberty */
+/** Switchable via URL for comparison, e.g. ?style=liberty */
 function styleFromUrl(): StyleName {
   const s = new URLSearchParams(window.location.search).get("style");
   return s && s in STYLES ? (s as StyleName) : "positron";
 }
 
-/* ------------------------------------------------------------- Symbole */
+/* -------------------------------------------------------------- Icons */
 
 const iconName = (p: Product, active: boolean) => `stop-${p}${active ? "-active" : ""}`;
 
 /**
- * Haltestellen-Symbole als Bitmaps, gezeichnet als Kreis, weißer Rand,
- * Schatten). So funktionieren auch Zeichen wie ⛴, die in den Karten-Schriften fehlen.
+ * Stop icons as bitmaps (drawn as a circle with a white border and a shadow). This way,
+ * characters like ⛴ that are missing from the map fonts work too.
  */
 function drawStopIcon(p: Product, active: boolean, ratio: number): ImageData {
   const meta = PRODUCT_META[p];
   const size = active ? 38 : 30;
   const border = active ? 3 : 2;
-  const pad = 12; // Platz für den Schatten
+  const pad = 12; // Room for the shadow
   const box = (size + pad * 2) * ratio;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = box;
@@ -107,7 +107,7 @@ function stopFeatures(stops: Stop[], selectedId: string | undefined) {
         properties: {
           id: s.id,
           icon: iconName(primaryProduct(s.products), active),
-          // gewählte Haltestelle oben, sonst die nächstgelegenen
+          // selected stop on top, then the nearest ones
           sort: active ? 1e6 : -s.distance,
         },
       };
@@ -115,7 +115,7 @@ function stopFeatures(stops: Stop[], selectedId: string | undefined) {
   );
 }
 
-/** Kreis als Polygon (MapLibre kennt keine Kreise in Metern). */
+/** Circle as a polygon (MapLibre has no circles in meters). */
 function circlePolygon(center: GeoPoint, radius: number, steps = 96): Feature {
   const coords: [number, number][] = [];
   const dLat = radius / 111_320;
@@ -133,7 +133,7 @@ function setData(map: MlMap, source: string, data: FeatureCollection | Feature) 
   (map.getSource(source) as GeoJSONSource | undefined)?.setData(data);
 }
 
-/** Eigene Ebenen; Umkreis unter die Straßennamen, Route und Haltestellen ganz oben. */
+/** Our own layers; radius below the street names, route and stops at the very top. */
 function addLayers(map: MlMap) {
   for (const id of ["radius", "route", "stops"]) map.addSource(id, { type: "geojson", data: EMPTY });
   const firstLabel = map.getStyle().layers.find((l) => l.type === "symbol")?.id;
@@ -183,11 +183,11 @@ function addLayers(map: MlMap) {
   });
 }
 
-/* ---------------------------------------------------------- Komponente */
+/* ---------------------------------------------------------- Component */
 
 function originElement() {
   const el = document.createElement("div");
-  // nicht klickbar: Taps gehen an darunterliegende Haltestellen bzw. die Karte
+  // not clickable: taps go to the stops below or to the map
   el.style.cssText = "position:relative;width:26px;height:26px;pointer-events:none;";
   el.innerHTML = `
     <div class="origin-pulse" style="position:absolute;inset:0;border-radius:999px;background:rgba(37,99,235,.25);animation:pulseRing 2s ease-out infinite;"></div>
@@ -222,13 +222,13 @@ export default function MapLibreMap({
   const containerRef = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MlMap | null>(null);
 
-  // Ereignis-Handler werden einmal registriert und lesen die aktuellen Werte hieraus.
+  // Event handlers are registered once and read the current values from here.
   const latest = useRef({ stops, onSelect, onPick, touch, insets });
   useEffect(() => {
     latest.current = { stops, onSelect, onPick, touch, insets };
   });
 
-  // Karte anlegen
+  // Create the map
   useEffect(() => {
     const m = new MlMap({
       container: containerRef.current!,
@@ -236,7 +236,7 @@ export default function MapLibreMap({
       center: [BERLIN.lon, BERLIN.lat],
       zoom: 11,
       attributionControl: false,
-      // Nordung fest wie bei Citymapper: Drehen per Geste verwirrt mehr, als es nützt.
+      // North stays up as in Citymapper: rotating by gesture confuses more than it helps.
       dragRotate: false,
       pitchWithRotate: false,
       touchPitch: false,
@@ -253,7 +253,7 @@ export default function MapLibreMap({
 
     const byId = (id: unknown) => latest.current.stops.find((s) => s.id === id);
 
-    // Tap: nächstgelegene Haltestelle innerhalb der Tap-Fläche, sonst Startpunkt setzen.
+    // Tap: nearest stop within the tap area, otherwise set the origin.
     m.on("click", (e: MapMouseEvent) => {
       const r = latest.current.touch ? TOUCH_TARGET / 2 : 16;
       const hits = m.queryRenderedFeatures(
@@ -278,7 +278,7 @@ export default function MapLibreMap({
       else latest.current.onPick({ lat: e.lngLat.lat, lon: e.lngLat.lng });
     });
 
-    // Tooltip nur mit Maus
+    // Tooltip for mouse only
     const tooltip = new Popup({
       closeButton: false,
       closeOnClick: false,
@@ -286,7 +286,7 @@ export default function MapLibreMap({
       className: "stop-tooltip",
     });
     m.on("mousemove", "stops", (e) => {
-      // Touch-Geräte melden Taps auch als Mausbewegung
+      // Touch devices also report taps as mouse movement
       if (latest.current.touch) return;
       const stop = byId(e.features?.[0]?.properties.id);
       if (!stop) return;
@@ -304,7 +304,7 @@ export default function MapLibreMap({
     };
   }, []);
 
-  // Bedienelemente
+  // Controls
   useEffect(() => {
     if (!map) return;
     const controls = [
@@ -317,12 +317,12 @@ export default function MapLibreMap({
     };
   }, [map, showAttribution, touch]);
 
-  // Haltestellen
+  // Stops
   useEffect(() => {
     if (map) setData(map, "stops", stopFeatures(stops, selected?.id));
   }, [map, stops, selected]);
 
-  // Startpunkt und Umkreis
+  // Origin and radius
   useEffect(() => {
     if (!map || !origin) {
       if (map) setData(map, "radius", EMPTY);
@@ -337,7 +337,7 @@ export default function MapLibreMap({
     };
   }, [map, origin, radius]);
 
-  // Fußweg
+  // Walking route
   useEffect(() => {
     if (!map) return;
     setData(
@@ -351,15 +351,15 @@ export default function MapLibreMap({
           }
         : EMPTY,
     );
-    // Luftlinie (Routing nicht erreichbar) gepunktet
+    // Straight line (routing unavailable) dotted
     map.setPaintProperty("route-line", "line-dasharray", route?.fallback ? [0, 2] : [1, 0]);
   }, [map, route]);
 
-  // Kamera: bei Route einpassen, sonst zum Startpunkt fliegen
+  // Camera: fit the route if there is one, otherwise fly to the origin
   const sidePanel = (insets.left ?? 0) > 0;
   useEffect(() => {
     if (!map) return;
-    // Nur der Wert zum Zeitpunkt des Wechsels zählt – Ziehen am Sheet bewegt die Karte nicht.
+    // Only the value at the time of the change counts – dragging the sheet does not move the map.
     const { bottom = 0, left = 0 } = latest.current.insets;
     const animate = !prefersReducedMotion();
     if (route && route.coords.length > 1) {
@@ -371,17 +371,17 @@ export default function MapLibreMap({
         animate,
       });
     } else if (origin) {
-      // Startpunkt in die Mitte des sichtbaren Kartenteils
+      // Origin in the center of the visible part of the map
       const camera = {
         center: [origin.lon, origin.lat] as [number, number],
-        // MapLibre rechnet mit 512er-Kacheln, daher ein Zoom-Level weniger als bei 256er-Rasterkarten
+        // MapLibre uses 512px tiles, hence one zoom level less than with 256px raster maps
         zoom: 14,
         offset: [left / 2, -bottom / 2] as [number, number],
       };
       if (animate) map.flyTo({ ...camera, duration: 900 });
       else map.easeTo({ ...camera, duration: 0 });
     }
-    // Seitenpanel kommt/geht beim Drehen → neu einpassen
+    // Side panel appears/disappears on rotation → fit again
   }, [map, origin, route, sidePanel]);
 
   return <div ref={containerRef} className="h-full w-full bg-slate-200" />;

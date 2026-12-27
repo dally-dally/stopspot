@@ -4,7 +4,7 @@ import { cn } from "../utils/cn";
 import { LoadingStatus } from "./LoadingStatus";
 import { MAP_CREDIT } from "./map/attribution";
 
-/** Herkunft der Haltestellen: grün „Live: BVG“, gelb „Offline: …“. */
+/** Source of the stops: green "Live: BVG", yellow "Offline: …". */
 export function SourceLabel({
   source,
   asOf,

@@ -1,7 +1,7 @@
 import { haversine } from "../../src/lib/geo.ts";
 import type { GeoPoint, Product } from "../../src/lib/types.ts";
 
-/** Parst eine CSV-Zeile im GTFS-Format (Felder optional in "…", "" als Escape). */
+/** Parses a CSV line in GTFS format (fields optionally in "…", "" as escape). */
 export function parseCsvLine(line: string): string[] {
   const out: string[] = [];
   let i = 0;
@@ -23,7 +23,7 @@ export function parseCsvLine(line: string): string[] {
         }
       }
       out.push(value);
-      i++; // Komma
+      i++; // comma
     } else {
       const end = line.indexOf(",", i);
       const stop = end === -1 ? line.length : end;
@@ -36,7 +36,7 @@ export function parseCsvLine(line: string): string[] {
 
 const EXPRESS = /^(ICE|IC|EC|ECE|FLX|NJ|EN|RJX?)\b/;
 
-/** GTFS route_type (inkl. erweiterter Typen) → Verkehrsmittel. */
+/** GTFS route_type (incl. extended types) → product. */
 export function productForRoute(routeType: number, shortName: string): Product | null {
   if (routeType === 109) return "suburban";
   if (routeType === 1 || (routeType >= 400 && routeType < 500)) return "subway";
@@ -50,27 +50,27 @@ export function productForRoute(routeType: number, shortName: string): Product |
 }
 
 /**
- * Gruppierungsschlüssel einer Haltestelle aus der DHID: "de:11000:900100003::2" → "900100003".
- * Bahnsteige, Masten und die Station selbst landen so in derselben Gruppe.
+ * Grouping key of a stop from its DHID: "de:11000:900100003::2" → "900100003".
+ * Platforms, poles and the station itself thus end up in the same group.
  */
 export function stationKey(stopId: string): string | null {
   return /^[a-z]{2}:\d+:(\d+)/.exec(stopId)?.[1] ?? null;
 }
 
 /**
- * Entfernt den redundanten Ortszusatz: "S+U Alexanderplatz Bhf (Berlin)" → "S+U Alexanderplatz Bhf",
+ * Removes the redundant city suffix: "S+U Alexanderplatz Bhf (Berlin)" → "S+U Alexanderplatz Bhf",
  * "Berlin, Kleiner Stern" → "Kleiner Stern".
  */
 export function displayName(name: string): string {
   return name.replace(/\s*\(Berlin\)/, "").replace(/^Berlin,\s*/, "");
 }
 
-/** Steige ohne DHID werden einer gleichnamigen Station in diesem Umkreis zugeordnet. */
+/** Platforms without a DHID are assigned to a station of the same name within this radius. */
 const ORPHAN_MATCH_DISTANCE = 300;
 
 /**
- * Einige Steige haben keine DHID (z. B. "000309953001"). Gibt es eine gleichnamige Station
- * in der Nähe, gehören sie dazu; sonst sind sie eine eigene Haltestelle (Rückgabe null).
+ * Some platforms have no DHID (e.g. "000309953001"). If there is a station of the same name
+ * nearby, they belong to it; otherwise they are a stop of their own (returns null).
  */
 export function matchOrphan(
   orphan: GeoPoint & { name: string },
@@ -87,8 +87,8 @@ export function matchOrphan(
 }
 
 /**
- * Schienenersatzverkehr steht im Feed als Buslinie mit dem Namen der ersetzten Linie
- * („U2“, „M1“, „RE1“) beim selben Unternehmen. Gibt die Route-IDs dieser Busse zurück.
+ * Rail replacement service appears in the feed as a bus line with the name of the replaced line
+ * ("U2", "M1", "RE1") at the same agency. Returns the route IDs of these buses.
  */
 export function replacementRoutes(
   routes: { id: string; agency: string; name: string; product: Product }[],
@@ -108,15 +108,15 @@ export interface GtfsRoute {
   product: Product;
 }
 
-/** Ab so vielen Halten im Fahrplanzeitraum gilt ein Ersatzverkehr als länger andauernd. */
+/** From this many stop events in the timetable period, a replacement service counts as long-term. */
 export const MIN_SEV_STOPS = 100;
 
 /**
- * Linien einer Station mit Anzahl der Halte. Ein Ersatzbus wird nur gezeigt, wenn die
- * ersetzte Linie hier gerade nicht hält und er länger fährt (gesperrter Abschnitt wie
- * die U6 nach Alt-Tegel) – dann als „SEV U6“. Hält die echte Linie, wäre er ein
- * verwirrendes Duplikat („U2“ als Bus am Alexanderplatz); einzelne Wochenenden fallen
- * unter MIN_SEV_STOPS.
+ * Lines of a station with their number of stop events. A replacement bus is only shown if the
+ * replaced line does not currently stop here and the bus runs for longer (a closed section like
+ * the U6 to Alt-Tegel) – then as "SEV U6". If the real line does stop, the bus would be a
+ * confusing duplicate ("U2" as a bus at Alexanderplatz); single weekends fall below
+ * MIN_SEV_STOPS.
  */
 export function stationLines(
   routes: { route: GtfsRoute; stops: number }[],
@@ -137,7 +137,7 @@ export function stationLines(
   ];
 }
 
-/** Nur 900er-Nummern sind HAFAS-IDs, mit denen die BVG-API Abfahrten liefert. */
+/** Only 900… numbers are HAFAS IDs for which the BVG API returns departures. */
 export function isHafasId(key: string): boolean {
   return /^9\d{8}$/.test(key);
 }
@@ -152,7 +152,7 @@ const PRODUCT_RANK: Record<Product, number> = {
   ferry: 6,
 };
 
-/** Sortiert Linien wie auf BVG-Schildern: U, S, Tram, Bus …, innerhalb M/X vor Nummern, natürlich (M10 < M19 < X9 < 100). */
+/** Sorts lines as on BVG signs: U, S, tram, bus …, M/X before numbers, natural order (M10 < M19 < X9 < 100). */
 export function sortLines(lines: { name: string; product: Product }[]): string[] {
   const collator = new Intl.Collator("de", { numeric: true });
   const unique = new Map<string, Product>();
@@ -161,7 +161,7 @@ export function sortLines(lines: { name: string; product: Product }[]): string[]
     .sort(
       ([a, pa], [b, pb]) =>
         PRODUCT_RANK[pa] - PRODUCT_RANK[pb] ||
-        // Metro-/Expresslinien (M…, X…) vor reinen Nummern
+        // Metro/express lines (M…, X…) before plain numbers
         Number(/^\d/.test(a)) - Number(/^\d/.test(b)) ||
         collator.compare(a, b),
     )

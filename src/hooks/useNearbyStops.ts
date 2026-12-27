@@ -4,7 +4,7 @@ import { findStops, type StopsProgress } from "../lib/stops";
 import type { Place, Stop, StopSource } from "../lib/types";
 
 interface Result {
-  // Jede Auswahl (auch dieselbe Adresse erneut) ist ein neues Place-Objekt und lädt neu.
+  // Every selection (even the same address again) is a new Place object and reloads.
   origin: Place | null;
   radius: number;
   stops: Stop[];
@@ -65,7 +65,7 @@ export function useNearbyStops(origin: Place | null, radius: number) {
   const current = result.origin === origin && result.radius === radius;
   const loading = origin !== null && !current;
   return {
-    // Während des Ladens bleiben die alten Marker auf der Karte stehen.
+    // The old markers stay on the map while loading.
     stops: result.stops,
     source: result.source,
     asOf: result.asOf,

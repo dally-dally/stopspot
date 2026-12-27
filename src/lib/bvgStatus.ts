@@ -1,10 +1,9 @@
-/** So lange wird auf die BVG-Schnittstelle gewartet, danach gilt die Ersatzquelle. */
+/** How long to wait for the BVG API before using the fallback source. */
 export const BVG_TIMEOUT_MS = 3000;
 
 /**
- * Nach einem Fehler wird die BVG-Schnittstelle so lange übersprungen, damit nicht jede
- * Anfrage erneut auf den Timeout wartet. Gilt gemeinsam für Haltestellen und Abfahrten.
- * In sessionStorage, damit es einen Reload übersteht.
+ * How long the BVG API is skipped after an error, so that not every request waits for the
+ * timeout again. Shared by stops and departures. Kept in sessionStorage to survive a reload.
  */
 const BVG_COOLDOWN_MS = 2 * 60_000;
 const BVG_COOLDOWN_KEY = "bvg-unavailable-until";
@@ -17,7 +16,7 @@ export function bvgCoolingDown(): boolean {
       Number(sessionStorage.getItem(BVG_COOLDOWN_KEY)) || 0,
     );
   } catch {
-    // sessionStorage nicht verfügbar (z. B. privater Modus) – nur im Speicher merken
+    // sessionStorage unavailable (e.g. private mode) – keep it in memory only
   }
   return Date.now() < bvgUnavailableUntil;
 }
@@ -27,6 +26,6 @@ export function markBvgUnavailable() {
   try {
     sessionStorage.setItem(BVG_COOLDOWN_KEY, String(bvgUnavailableUntil));
   } catch {
-    // siehe oben
+    // see above
   }
 }

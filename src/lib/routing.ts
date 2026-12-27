@@ -28,7 +28,7 @@ export async function getWalkingRoute(
     };
   } catch (e) {
     if (isAbortError(e)) throw e;
-    // Luftlinie mit Umwegfaktor 1,25 bei 1,35 m/s
+    // Straight line with a detour factor of 1.25 at 1.35 m/s
     const d = haversine(from, to);
     return {
       coords: [

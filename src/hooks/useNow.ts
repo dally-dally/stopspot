@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-/** Aktuelle Zeit in ms, die regelmäßig neu rendert (für „in 3 Min“-Angaben). */
+/** Current time in ms, rerenders regularly (for "in 3 Min" labels). */
 export function useNow(intervalMs: number): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {

@@ -37,7 +37,7 @@ export default function StopDetail({
   departuresStale: boolean;
   loadingDepartures: boolean;
   departureError: string | null;
-  /** Aktive Verkehrsmittel-Filter; departures enthält dann nur diese */
+  /** Active product filters; departures then contains only these */
   filters: Product[];
   onResetFilters: () => void;
   onClose: () => void;
@@ -142,7 +142,7 @@ export default function StopDetail({
           </p>
         )}
 
-        {/* Mobil scrollt das Sheet als Ganzes – keine verschachtelte Scrollfläche */}
+        {/* On mobile the sheet scrolls as a whole – no nested scroll area */}
         <div className="max-h-80 space-y-3 overflow-y-auto pr-1 max-lg:max-h-none max-lg:overflow-visible max-lg:pr-0">
           {groups.map((group) => (
             <div key={group.name}>

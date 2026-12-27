@@ -13,11 +13,11 @@ interface RouteResult {
 }
 
 interface DepartureResult {
-  /** Haltestelle und Filter, für die geladen wurde */
+  /** Stop and filters this was loaded for */
   key: string;
   departures: Departure[];
   error: string | null;
-  /** Letzte Aktualisierung fehlgeschlagen, departures sind älter */
+  /** Last refresh failed, departures are older */
   stale: boolean;
 }
 
@@ -49,7 +49,7 @@ export function useStopDetails(origin: Place | null, selected: Stop | null, filt
         .then((departures) => setDepartureResult({ key, departures, error: null, stale: false }))
         .catch((e) => {
           if (isAbortError(e)) return;
-          // Bei einem fehlgeschlagenen Refresh die letzten Daten stehen lassen
+          // Keep the last data if a refresh fails
           setDepartureResult((prev) =>
             prev?.key === key && !prev.error
               ? { ...prev, stale: true }
@@ -73,7 +73,7 @@ export function useStopDetails(origin: Place | null, selected: Stop | null, filt
     };
   }, [selected, filters]);
 
-  // Bis die neue Route da ist, bleibt die vorige (gleicher Startpunkt) sichtbar.
+  // Until the new route arrives, the previous one (same origin) stays visible.
   const routeForOrigin =
     selected && origin && routeResult?.originId === origin.id ? routeResult : null;
   const live = !!selected && hasLiveDepartures(selected.id);

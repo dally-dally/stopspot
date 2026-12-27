@@ -13,7 +13,7 @@ export const PRODUCT_META: Record<
   ferry: { label: "Fähre", short: "F", color: "#0f7fa6", symbol: "⛴" },
 };
 
-/** Offizielle Linienfarben aus dem VBB-Fahrplan (GTFS, routes.txt → route_color). */
+/** Official line colors from the VBB timetable (GTFS, routes.txt → route_color). */
 const LINE_COLORS: Record<string, string> = {
   S1: "#da6ba2",
   S15: "#da6ba2",
@@ -42,14 +42,14 @@ const LINE_COLORS: Record<string, string> = {
   U9: "#f3791d",
 };
 /**
- * Schwarze Schrift auf hellen Linienfarben. Laut Fahrplan gilt das nur für U4 und U9, auf den
- * übrigen hätte Weiß aber weniger als 3:1 Kontrast.
+ * Black text on light line colors. The timetable only specifies it for U4 and U9, but on the
+ * others white would have a contrast below 3:1.
  */
 const BLACK_TEXT = new Set(["S46", "S47", "S5", "S8", "S85", "U1", "U4", "U9"]);
 
 /**
- * Farben eines Linienschilds: S- und U-Bahn in der Linienfarbe, alles andere nach
- * Verkehrsmittel. Ersatzbusse heißen wie die Bahn („U6“), bleiben aber Bus.
+ * Colors of a line badge: subway and suburban rail in the line color, everything else by
+ * product. Replacement buses share the name of the line ("U6") but keep the bus color.
  */
 export function lineStyle(line: string, product: Product | null) {
   const rail = product === "subway" || product === "suburban";
