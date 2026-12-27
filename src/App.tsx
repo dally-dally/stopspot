@@ -216,7 +216,7 @@ export default function App() {
           onPick={search.pickPoint}
         />
         {loadingStops && <MapLoadingBar />}
-        {!details.line && (
+        {!details.line?.trip && (
           <div className="pointer-events-none absolute left-3 top-3 z-[1000] rounded-xl bg-white/90 px-3 py-2 text-[11px] font-medium text-slate-600 shadow-md backdrop-blur">
             Tipp: Klick auf die Karte setzt den Startpunkt
           </div>

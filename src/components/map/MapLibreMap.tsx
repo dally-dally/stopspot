@@ -336,7 +336,7 @@ export default function MapLibreMap({
     // Tap: nearest stop within the tap area, otherwise set the origin.
     m.on("click", (e: MapMouseEvent) => {
       // While looking at a line, a stray tap must not move the origin and throw the view away
-      if (latest.current.line) return;
+      if (latest.current.line?.trip) return;
       const r = latest.current.touch ? TOUCH_TARGET / 2 : 16;
       const hits = m.queryRenderedFeatures(
         [
@@ -399,8 +399,8 @@ export default function MapLibreMap({
     };
   }, [map, showAttribution, touch]);
 
-  // Stops
-  const lineOpen = !!line;
+  // Stops. They and the route stay until there is a line to show instead.
+  const lineOpen = !!line?.trip;
   useEffect(() => {
     if (map) setData(map, "stops", lineOpen ? EMPTY : stopFeatures(stops, selected?.id));
   }, [map, stops, selected, lineOpen]);
