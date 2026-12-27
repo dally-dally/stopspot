@@ -169,6 +169,7 @@ export default function App() {
         <div data-scroll className="space-y-3 p-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
           {selected && (
             <DetailView
+              key={selected.id}
               stop={selected}
               {...details}
               filters={filters}

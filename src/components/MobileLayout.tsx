@@ -163,6 +163,7 @@ export default function MobileLayout(props: Props) {
       {selected && (
         <div ref={detailRef} tabIndex={-1} className="p-4 pt-1 outline-none">
           <DetailView
+            key={selected.id}
             stop={selected}
             {...details}
             filters={props.filters}
