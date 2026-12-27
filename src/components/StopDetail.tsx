@@ -3,10 +3,11 @@ import {
   departureLabel,
   groupByDestination,
   hasDeparted,
+  hasLiveDepartures,
   nextDepartures,
   viaStop,
 } from "../lib/departures";
-import type { Departure, Product, Route, Stop } from "../lib/types";
+import { PRODUCTS, type Departure, type Product, type Route, type Stop } from "../lib/types";
 import {
   PRODUCT_META,
   formatDistance,
@@ -14,6 +15,7 @@ import {
   lineStyle,
   primaryProduct,
 } from "../lib/products";
+import ProductFilter from "./ProductFilter";
 
 const CLOCK_TICK_MS = 10_000;
 const DEPARTURES_PER_DESTINATION = 3;
@@ -23,10 +25,12 @@ export default function StopDetail({
   route,
   loadingRoute,
   departures,
+  departureProducts,
   departuresStale,
   loadingDepartures,
   departureError,
   filters,
+  onToggleFilter,
   onResetFilters,
   onClose,
 }: {
@@ -34,11 +38,14 @@ export default function StopDetail({
   route: Route | null;
   loadingRoute: boolean;
   departures: Departure[];
+  departureProducts: Product[];
   departuresStale: boolean;
   loadingDepartures: boolean;
   departureError: string | null;
   /** Active product filters; departures then contains only these */
   filters: Product[];
+  /** If set, filter buttons are shown here (mobile, where the filter panel is hidden) */
+  onToggleFilter?: (p: Product) => void;
   onResetFilters: () => void;
   onClose: () => void;
 }) {
@@ -47,6 +54,11 @@ export default function StopDetail({
   const upcoming = departures.filter((d) => !hasDeparted(d, now));
   const groups = groupByDestination(upcoming, stop);
   const filterLabel = filters.map((p) => PRODUCT_META[p].label).join(", ");
+  // Active filters stay visible, so that they can be turned off even if the stop lacks them.
+  const filterOptions = PRODUCTS.filter((p) =>
+    [stop.products, departureProducts, filters].some((products) => products.includes(p)),
+  );
+  const showFilter = onToggleFilter && hasLiveDepartures(stop.id) && filterOptions.length > 1;
 
   return (
     <section
@@ -109,7 +121,17 @@ export default function StopDetail({
           {loadingDepartures && <span className="text-[11px] text-slate-400">lädt…</span>}
         </div>
 
-        {filters.length > 0 && (
+        {showFilter && (
+          <ProductFilter
+            className="mb-3"
+            available={filterOptions}
+            filters={filters}
+            onToggle={onToggleFilter}
+            onReset={onResetFilters}
+          />
+        )}
+
+        {!showFilter && filters.length > 0 && (
           <div className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-blue-50 py-1 pl-3 pr-1 text-xs text-blue-900">
             <span className="min-w-0">Nur {filterLabel}</span>
             <button

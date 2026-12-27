@@ -34,6 +34,7 @@ interface Props {
   onSelect: (stop: Stop | null) => void;
   details: Details;
   filters: Product[];
+  onToggleFilter: (p: Product) => void;
   onResetFilters: () => void;
   error: string | null;
   loading: boolean;
@@ -157,6 +158,7 @@ export default function MobileLayout(props: Props) {
             stop={selected}
             {...details}
             filters={props.filters}
+            onToggleFilter={props.onToggleFilter}
             onResetFilters={props.onResetFilters}
             onClose={back}
           />

@@ -97,6 +97,7 @@ export default function App() {
         onSelect={setSelected}
         details={details}
         filters={filters}
+        onToggleFilter={toggleFilter}
         onResetFilters={resetFilters}
         error={error}
         loading={loadingStops}

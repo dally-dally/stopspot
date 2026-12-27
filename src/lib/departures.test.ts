@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  addProducts,
   departureLabel,
   groupByDestination,
   hasDeparted,
@@ -151,6 +152,16 @@ describe("nextDepartures", () => {
   it("limits cancelled trips without hiding later departures", () => {
     expect(shown("xxxxxo")).toEqual(["0", "1", "2", "5"]);
   });
+});
+
+it("adds the products of the departures to the known ones", () => {
+  const departures = parseDepartures([
+    { line: { name: "M4", product: "tram" } },
+    { line: { name: "U2", product: "subway" } },
+    { line: { name: "X", product: "zeppelin" } },
+  ]);
+  expect(addProducts(["suburban", "subway"], departures)).toEqual(["subway", "suburban", "tram"]);
+  expect(addProducts(["bus"], [])).toEqual(["bus"]);
 });
 
 describe("departure time", () => {

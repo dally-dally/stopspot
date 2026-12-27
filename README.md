@@ -56,7 +56,8 @@ den die Fahrt zuerst nimmt. Die Ringbahn und Schleifenfahrten, die wieder an der
 enden, stehen ohne Himmelsrichtung. Bei gleicher Richtung stehen U-Bahn, S-Bahn, Tram, Bus
 und dann der übrige Verkehr untereinander.
 
-Der Verkehrsmittel-Filter gilt auch für die Abfahrten; er lässt sich dort zurücksetzen.
+Der Verkehrsmittel-Filter gilt auch für die Abfahrten; er lässt sich dort zurücksetzen und auf dem
+Handy auch direkt umschalten.
 
 ## Haltestellen-Daten aktualisieren
 

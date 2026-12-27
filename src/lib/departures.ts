@@ -137,6 +137,11 @@ export function nextDepartures(departures: Departure[], count: number): Departur
   return shown;
 }
 
+/** The known products plus those of the departures, in display order. */
+export function addProducts(known: Product[], departures: Departure[]): Product[] {
+  return PRODUCTS.filter((p) => known.includes(p) || departures.some((d) => d.product === p));
+}
+
 function departureTime(d: Departure): number | null {
   const iso = d.when ?? d.plannedWhen;
   return iso ? new Date(iso).getTime() : null;

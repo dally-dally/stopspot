@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getDepartures, hasLiveDepartures } from "../lib/departures";
+import { addProducts, getDepartures, hasLiveDepartures } from "../lib/departures";
 import { isAbortError } from "../lib/http";
 import { getWalkingRoute } from "../lib/routing";
 import type { Departure, Place, Product, Route, Stop } from "../lib/types";
@@ -21,11 +21,17 @@ interface DepartureResult {
   stale: boolean;
 }
 
+interface SeenProducts {
+  stopId: string;
+  products: Product[];
+}
+
 const departureKey = (stopId: string, filters: Product[]) => `${stopId}|${filters.join()}`;
 
 export function useStopDetails(origin: Place | null, selected: Stop | null, filters: Product[]) {
   const [routeResult, setRouteResult] = useState<RouteResult | null>(null);
   const [departureResult, setDepartureResult] = useState<DepartureResult | null>(null);
+  const [seenProducts, setSeenProducts] = useState<SeenProducts | null>(null);
 
   useEffect(() => {
     if (!origin || !selected) return;
@@ -46,7 +52,13 @@ export function useStopDetails(origin: Place | null, selected: Stop | null, filt
     const load = () => {
       ctrl = new AbortController();
       getDepartures(stopId, ctrl.signal, filters)
-        .then((departures) => setDepartureResult({ key, departures, error: null, stale: false }))
+        .then((departures) => {
+          setDepartureResult({ key, departures, error: null, stale: false });
+          setSeenProducts((prev) => ({
+            stopId,
+            products: addProducts(prev?.stopId === stopId ? prev.products : [], departures),
+          }));
+        })
         .catch((e) => {
           if (isAbortError(e)) return;
           // Keep the last data if a refresh fails
@@ -83,6 +95,11 @@ export function useStopDetails(origin: Place | null, selected: Stop | null, filt
     route: routeForOrigin?.route ?? null,
     loadingRoute: !!selected && routeForOrigin?.stopId !== selected.id,
     departures: departuresAreCurrent ? departureResult.departures : [],
+    /**
+     * Products seen in the departures of this stop, whatever the filter. At interchanges the API
+     * returns departures of neighboring stops too, so there can be more than in stop.products.
+     */
+    departureProducts: selected && seenProducts?.stopId === selected.id ? seenProducts.products : [],
     departuresStale: departuresAreCurrent && departureResult.stale,
     loadingDepartures: live && !departuresAreCurrent,
     departureError:
