@@ -1,5 +1,11 @@
 import { useNow } from "../hooks/useNow";
-import { departureLabel, groupByDestination, hasDeparted, viaStop } from "../lib/departures";
+import {
+  departureLabel,
+  groupByDestination,
+  hasDeparted,
+  nextDepartures,
+  viaStop,
+} from "../lib/departures";
 import type { Departure, Product, Route, Stop } from "../lib/types";
 import {
   PRODUCT_META,
@@ -144,7 +150,7 @@ export default function StopDetail({
                 {group.label}
               </h5>
               <ul className="space-y-1.5">
-                {group.departures.slice(0, DEPARTURES_PER_DESTINATION).map((d, i) => {
+                {nextDepartures(group.departures, DEPARTURES_PER_DESTINATION).map((d, i) => {
                   const via = viaStop(d.direction);
                   return (
                     <li key={i} className="flex items-center gap-2.5 text-sm">

@@ -117,6 +117,23 @@ export function groupByDestination(departures: Departure[], from: GeoPoint) {
   );
 }
 
+/**
+ * Die nächsten „count“ Fahrten, die wirklich fahren. Ausfälle dazwischen bleiben sichtbar,
+ * ohne einen Platz zu belegen – höchstens „count“, falls eine Linie ganz ausfällt.
+ */
+export function nextDepartures(departures: Departure[], count: number): Departure[] {
+  const shown: Departure[] = [];
+  let running = 0;
+  let cancelled = 0;
+  for (const d of departures) {
+    if (running === count) break;
+    if (!d.cancelled) running++;
+    else if (++cancelled > count) continue;
+    shown.push(d);
+  }
+  return shown;
+}
+
 function departureTime(d: Departure): number | null {
   const iso = d.when ?? d.plannedWhen;
   return iso ? new Date(iso).getTime() : null;

@@ -4,6 +4,7 @@ import {
   groupByDestination,
   hasDeparted,
   hasLiveDepartures,
+  nextDepartures,
   parseDepartures,
   shortDestination,
   viaStop,
@@ -133,6 +134,21 @@ describe("groupByDestination", () => {
       mexikoplatz,
     );
     expect(groups.map((g) => g.label)).toEqual(["Richtung Irgendwo", "Ringbahn S41 ⟳"]);
+  });
+});
+
+describe("nextDepartures", () => {
+  const trips = (pattern: string) =>
+    parseDepartures([...pattern].map((c, i) => ({ line: { name: `${i}` }, cancelled: c === "x" })));
+  const shown = (pattern: string) => nextDepartures(trips(pattern), 3).map((d) => d.line);
+
+  it("zeigt Ausfälle zusätzlich zu den fahrenden Abfahrten", () => {
+    expect(shown("ooooo")).toEqual(["0", "1", "2"]);
+    expect(shown("xoxoox")).toEqual(["0", "1", "2", "3", "4"]);
+  });
+
+  it("begrenzt Ausfälle, ohne spätere Fahrten zu verdecken", () => {
+    expect(shown("xxxxxo")).toEqual(["0", "1", "2", "5"]);
   });
 });
 
