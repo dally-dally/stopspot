@@ -18,9 +18,8 @@ import type { GeoPoint, Product, Stop } from "../../lib/types";
 import { PRODUCTS } from "../../lib/types";
 import { PRODUCT_META, formatDistance, primaryProduct } from "../../lib/products";
 import { prefersReducedMotion } from "../../hooks/useMediaQuery";
-import type { Feature as GeoFeature, FeatureCollection, Geometry } from "geojson";
-import type { LineView } from "../../hooks/useLine";
-import { shortDestination } from "../../lib/departures";
+import type { FeatureCollection } from "geojson";
+import { collection, lineFeatures, type Feature } from "./features";
 import { BERLIN, TOUCH_TARGET, type MapViewProps } from "./types";
 
 setWorkerUrl(workerUrl);
@@ -94,12 +93,6 @@ function addStopIcons(map: MlMap) {
 
 /* -------------------------------------------------------------- GeoJSON */
 
-type Feature = GeoFeature<Geometry, Record<string, unknown>>;
-const collection = (features: Feature[]): FeatureCollection => ({
-  type: "FeatureCollection",
-  features,
-});
-
 function stopFeatures(stops: Stop[], selectedId: string | undefined) {
   return collection(
     stops.map((s) => {
@@ -128,35 +121,6 @@ function circlePolygon(center: GeoPoint, radius: number, steps = 96): Feature {
     coords.push([center.lon + dLon * Math.cos(a), center.lat + dLat * Math.sin(a)]);
   }
   return { type: "Feature", geometry: { type: "Polygon", coordinates: [coords] }, properties: {} };
-}
-
-function lineFeatures({ trip, boarding, color }: LineView) {
-  if (!trip) return { path: collection([]), stops: collection([]) };
-  const split = trip.stops[boarding].pathIndex;
-  const segment = (coordinates: [number, number][], passed: boolean): Feature[] =>
-    coordinates.length < 2
-      ? []
-      : [{ type: "Feature", geometry: { type: "LineString", coordinates }, properties: { color, passed } }];
-  return {
-    path: collection([
-      ...segment(trip.path.slice(0, split + 1), true),
-      ...segment(trip.path.slice(split), false),
-    ]),
-    stops: collection(
-      trip.stops.map((s, i) => ({
-        type: "Feature",
-        geometry: { type: "Point", coordinates: [s.lon, s.lat] },
-        properties: {
-          name: shortDestination(s.name),
-          color,
-          passed: i < boarding,
-          here: i === boarding,
-          // Labels: boarding stop and both ends win where they collide
-          sort: i === boarding ? 0 : i === 0 || i === trip.stops.length - 1 ? 1 : 2,
-        },
-      })),
-    ),
-  };
 }
 
 const EMPTY = collection([]);

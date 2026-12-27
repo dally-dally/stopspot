@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { bvgCoolingDown } from "./bvgStatus";
-import { parseDepartures } from "./departures";
 import { boardingIndex, boardingStatus, getTrip, parseTrip, type ApiTrip } from "./trip";
 
 const at = (minute: number) => `2026-12-27T22:${String(minute).padStart(2, "0")}:00+01:00`;
@@ -38,6 +37,12 @@ describe("parseTrip", () => {
       [13.4, 52.5],
     ]);
     expect(trip.stops.map((s) => s.pathIndex)).toEqual([0, 1, 2]);
+  });
+
+  it("puts a stop that is missing from the course at the previous one", () => {
+    const features = [point(13.4, "a"), point(13.45), point(13.5), point(13.4, "a")];
+    const trip = parseTrip({ ...loop, polyline: { features } });
+    expect(trip.stops.map((s) => s.pathIndex)).toEqual([0, 0, 3]);
   });
 });
 
@@ -112,13 +117,5 @@ describe("getTrip", () => {
     respond(new Response("", { status: 500 }));
     await expect(getTrip(ref)).rejects.toThrow("HTTP 500");
     expect(bvgCoolingDown()).toBe(false);
-  });
-});
-
-describe("parseDepartures", () => {
-  it("remembers which instance knows the trip", () => {
-    const [d, without] = parseDepartures([{ tripId: "1|2", stop: { id: "300" } }, {}], "vbb");
-    expect(d.trip).toEqual({ id: "1|2", host: "vbb", boardingId: "300" });
-    expect(without.trip).toBeNull();
   });
 });

@@ -48,6 +48,12 @@ describe("parseDepartures", () => {
     expect(d.product).toBeNull();
     expect(d.line).toBe("X");
   });
+
+  it("remembers which instance knows the trip", () => {
+    const [d, without] = parseDepartures([{ tripId: "1|2", stop: { id: "300" } }, {}], "vbb");
+    expect(d.trip).toEqual({ id: "1|2", host: "vbb", boardingId: "300" });
+    expect(without.trip).toBeNull();
+  });
 });
 
 it("shortens destinations for the heading", () => {
