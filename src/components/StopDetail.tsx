@@ -36,6 +36,7 @@ export default function StopDetail({
   onToggleFilter,
   onResetFilters,
   onClose,
+  onOpenLine,
 }: {
   stop: Stop;
   route: Route | null;
@@ -51,6 +52,7 @@ export default function StopDetail({
   onToggleFilter?: (p: Product) => void;
   onResetFilters: () => void;
   onClose: () => void;
+  onOpenLine: (departure: Departure) => void;
 }) {
   const meta = PRODUCT_META[primaryProduct(stop.products)];
   const now = useNow(CLOCK_TICK_MS);
@@ -188,30 +190,49 @@ export default function StopDetail({
               <ul className="space-y-1.5">
                 {nextDepartures(group.departures, DEPARTURES_PER_DESTINATION).map((d, i) => {
                   const via = viaStop(d.direction);
+                  const row = (
+                    <>
+                        <span
+                          className="w-12 shrink-0 truncate rounded px-1.5 py-[3px] text-center text-[11px] font-bold"
+                          style={lineStyle(d.line, d.product)}
+                        >
+                          {d.line}
+                        </span>
+                        {via && (
+                          <span className="min-w-0 truncate text-xs text-slate-500">via {via}</span>
+                        )}
+                        <span className="ml-auto shrink-0 text-right text-xs font-medium text-slate-900">
+                          {d.cancelled ? (
+                            <>
+                              <s className="text-slate-400">{departureLabel(d, now)}</s>
+                              <span className="ml-1 text-rose-600">fällt aus</span>
+                            </>
+                          ) : (
+                            departureLabel(d, now)
+                          )}
+                          {!d.cancelled && d.delay != null && d.delay > 0 && (
+                            <span className="ml-1 text-rose-600">+{d.delay}</span>
+                          )}
+                        </span>
+                    </>
+                  );
                   return (
-                    <li key={i} className="flex items-center gap-2.5 text-sm">
-                      <span
-                        className="w-12 shrink-0 truncate rounded px-1.5 py-[3px] text-center text-[11px] font-bold"
-                        style={lineStyle(d.line, d.product)}
-                      >
-                        {d.line}
-                      </span>
-                      {via && (
-                        <span className="min-w-0 truncate text-xs text-slate-500">via {via}</span>
+                    <li key={i} className="text-sm">
+                      {d.trip ? (
+                        <button
+                          type="button"
+                          onClick={() => onOpenLine(d)}
+                          title="Linienverlauf anzeigen"
+                          className="-mx-1.5 flex w-[calc(100%+0.75rem)] items-center gap-2.5 rounded-lg px-1.5 py-0.5 text-left transition hover:bg-slate-100 active:bg-slate-200 max-lg:min-h-10"
+                        >
+                          {row}
+                          <span aria-hidden className="shrink-0 text-slate-400">
+                            ›
+                          </span>
+                        </button>
+                      ) : (
+                        <div className="flex items-center gap-2.5">{row}</div>
                       )}
-                      <span className="ml-auto shrink-0 text-right text-xs font-medium text-slate-900">
-                        {d.cancelled ? (
-                          <>
-                            <s className="text-slate-400">{departureLabel(d, now)}</s>
-                            <span className="ml-1 text-rose-600">fällt aus</span>
-                          </>
-                        ) : (
-                          departureLabel(d, now)
-                        )}
-                        {!d.cancelled && d.delay != null && d.delay > 0 && (
-                          <span className="ml-1 text-rose-600">+{d.delay}</span>
-                        )}
-                      </span>
                     </li>
                   );
                 })}

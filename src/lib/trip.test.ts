@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import { parseDepartures } from "./departures";
+import { boardingIndex, parseTrip, type ApiTrip } from "./trip";
+
+const at = (minute: number) => `2026-12-27T22:${String(minute).padStart(2, "0")}:00+01:00`;
+
+const stopover = (id: string, lon: number, minute: number) => ({
+  stop: { id, name: `Stop ${id}`, location: { latitude: 52.5, longitude: lon } },
+  plannedDeparture: at(minute),
+});
+const point = (lon: number, id?: string) => ({
+  properties: id ? { id } : {},
+  geometry: { coordinates: [lon, 52.5] },
+});
+
+// A loop that starts and ends at "a"
+const loop: ApiTrip = {
+  stopovers: [stopover("a", 13.4, 0), stopover("b", 13.5, 5), stopover("a", 13.4, 10)],
+  polyline: {
+    features: [point(13.4, "a"), point(13.45), point(13.5, "b"), point(13.45), point(13.4, "a")],
+  },
+};
+
+describe("parseTrip", () => {
+  it("reads stops and course, in the wrapped format too", () => {
+    const trip = parseTrip({ trip: loop });
+    expect(trip.path).toHaveLength(5);
+    expect(trip.stops.map((s) => s.pathIndex)).toEqual([0, 2, 4]);
+    expect(trip.stops[1]).toMatchObject({ id: "b", when: at(5), cancelled: false });
+  });
+
+  it("connects the stops if there is no course", () => {
+    const trip = parseTrip({ stopovers: loop.stopovers });
+    expect(trip.path).toEqual([
+      [13.4, 52.5],
+      [13.5, 52.5],
+      [13.4, 52.5],
+    ]);
+    expect(trip.stops.map((s) => s.pathIndex)).toEqual([0, 1, 2]);
+  });
+});
+
+describe("boardingIndex", () => {
+  const { stops } = parseTrip(loop);
+  const near = { lat: 52.5, lon: 13.49 };
+
+  it("tells apart two visits of the same stop by the planned time", () => {
+    expect(boardingIndex(stops, "a", at(10), near)).toBe(2);
+    expect(boardingIndex(stops, "a", at(0), near)).toBe(0);
+  });
+
+  it("falls back to the ID, then to the closest stop", () => {
+    expect(boardingIndex(stops, "b", null, near)).toBe(1);
+    expect(boardingIndex(stops, "unknown", null, near)).toBe(1);
+  });
+});
+
+describe("parseDepartures", () => {
+  it("remembers which instance knows the trip", () => {
+    const [d, without] = parseDepartures([{ tripId: "1|2", stop: { id: "300" } }, {}], "vbb");
+    expect(d.trip).toEqual({ id: "1|2", host: "vbb", boardingId: "300" });
+    expect(without.trip).toBeNull();
+  });
+});

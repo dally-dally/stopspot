@@ -62,6 +62,14 @@ Handy auch direkt umschalten.
 Mit dem Stern neben der Überschrift lässt sich ein Ziel anpinnen. Es steht dann an jeder Haltestelle
 oben, von der aus es angefahren wird. Gespeichert wird das nur im Browser (`localStorage`).
 
+## Linienverlauf
+
+Ein Klick auf eine Abfahrt zeigt die ganze Fahrt: auf der Karte den Verlauf in der Linienfarbe,
+darunter alle Halte mit Zeiten. So sieht man, ob das Ziel auf dem Weg liegt. Der Abschnitt vor dem
+Einstieg ist blass, die früheren Halte sind in der Liste eingeklappt. Gezeigt wird genau diese
+Fahrt, nicht die Linie allgemein – manche Fahrten enden früher oder fahren anders. Die Daten kommen
+von der Schnittstelle, die auch die Abfahrt geliefert hat.
+
 ## Haltestellen-Daten aktualisieren
 
 Die Offline-Haltestellen liegen als `src/data/stops-berlin.json` im Repo (~300 KB, ~90 KB

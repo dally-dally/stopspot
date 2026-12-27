@@ -28,6 +28,7 @@ describe("parseDepartures", () => {
     };
     expect(parseDepartures(raw)).toEqual([
       {
+        trip: null,
         line: "U7",
         product: "subway",
         direction: "Rudow",

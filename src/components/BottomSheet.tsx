@@ -335,6 +335,7 @@ export default function BottomSheet({
 
       <div
         ref={scrollRef}
+        data-scroll
         className={cn(
           "min-h-0 flex-1 overscroll-contain",
           snap === "full" ? "overflow-y-auto" : "overflow-y-hidden",

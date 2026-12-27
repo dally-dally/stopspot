@@ -36,7 +36,36 @@ export interface Stop extends GeoPoint {
 
 export type StopSource = "bvg" | "vbb" | "osm";
 
+/** Which of the two transport.rest instances answered; trip IDs are only valid there. */
+export type DepartureHost = "bvg" | "vbb";
+
+export interface TripRef {
+  id: string;
+  host: DepartureHost;
+  /** Platform or pole the departure leaves from; at interchanges not the selected stop */
+  boardingId: string | null;
+}
+
+export interface TripStop extends GeoPoint {
+  id: string;
+  name: string;
+  /** Arrival, or departure at the first stop */
+  when: string | null;
+  plannedDeparture: string | null;
+  cancelled: boolean;
+  /** Index of the stop in the path of the trip */
+  pathIndex: number;
+}
+
+export interface Trip {
+  stops: TripStop[];
+  /** Course of the line as [lon, lat] */
+  path: [number, number][];
+}
+
 export interface Departure {
+  /** null if the API gives no way to look up the trip */
+  trip: TripRef | null;
   line: string;
   product: Product | null;
   direction: string;

@@ -7,6 +7,7 @@ import {
 } from "../lib/departures";
 import { isAbortError } from "../lib/http";
 import { getWalkingRoute } from "../lib/routing";
+import { useLine } from "./useLine";
 import type { Departure, Place, Product, Route, Stop } from "../lib/types";
 
 const DEPARTURE_REFRESH_MS = 30_000;
@@ -98,6 +99,8 @@ export function useStopDetails(origin: Place | null, selected: Stop | null, filt
     };
   }, [selected, filters]);
 
+  const line = useLine(selected);
+
   // Until the new route arrives, the previous one (same origin) stays visible.
   const routeForOrigin =
     selected && origin && routeResult?.originId === origin.id ? routeResult : null;
@@ -107,6 +110,7 @@ export function useStopDetails(origin: Place | null, selected: Stop | null, filt
   const departuresAreCurrent = departuresForStop?.filters.join() === filters.join();
 
   return {
+    ...line,
     route: routeForOrigin?.route ?? null,
     loadingRoute: !!selected && routeForOrigin?.stopId !== selected.id,
     // After a filter change, show the matching departures we already have until the rest arrives.
