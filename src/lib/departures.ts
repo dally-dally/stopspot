@@ -1,7 +1,7 @@
 import { BVG_TIMEOUT_MS, bvgCoolingDown, markBvgUnavailable } from "./bvgStatus";
 import { bearing } from "./geo";
 import { fetchJson, HttpError, isAbortError } from "./http";
-import { isProduct, type Departure, type GeoPoint } from "./types";
+import { isProduct, PRODUCTS, type Departure, type GeoPoint } from "./types";
 
 export interface BvgDeparture {
   line?: { name?: string; product?: string };
@@ -54,10 +54,17 @@ export function shortDestination(name: string): string {
     .trim();
 }
 
+/** Rang des Verkehrsmittels nach der Reihenfolge in PRODUCTS: U, S, Tram, Bus, … */
+function productRank(departures: Departure[]): number {
+  return Math.min(
+    ...departures.map((d) => (d.product ? PRODUCTS.indexOf(d.product) : PRODUCTS.length)),
+  );
+}
+
 /**
  * Eine Gruppe je Endstation, beschriftet mit der Himmelsrichtung, in der sie (Luftlinie ab
- * der Haltestelle) liegt. Sortiert im Uhrzeigersinn ab Norden, damit die Reihenfolge beim
- * Aktualisieren stabil bleibt; innerhalb einer Gruppe bleibt die Zeitfolge.
+ * der Haltestelle) liegt. Sortiert im Uhrzeigersinn ab Norden, bei gleicher Richtung nach
+ * Verkehrsmittel, dann nach Name; innerhalb einer Gruppe bleibt die Zeitfolge.
  */
 export function groupByDestination(departures: Departure[], from: GeoPoint) {
   const groups = new Map<
@@ -86,7 +93,10 @@ export function groupByDestination(departures: Departure[], from: GeoPoint) {
     group.departures.push(d);
   }
   return [...groups.values()].sort(
-    (a, b) => a.order - b.order || a.name.localeCompare(b.name, "de"),
+    (a, b) =>
+      a.order - b.order ||
+      productRank(a.departures) - productRank(b.departures) ||
+      a.name.localeCompare(b.name, "de"),
   );
 }
 

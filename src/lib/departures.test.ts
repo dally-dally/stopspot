@@ -76,6 +76,23 @@ describe("groupByDestination", () => {
     ]);
   });
 
+  it("sortiert bei gleicher Richtung nach U, S, Tram, Bus", () => {
+    const north = (direction: string, product: string) => ({
+      ...to(direction, 52.6, 13.2321),
+      line: { name: "x", product },
+    });
+    const groups = groupByDestination(
+      parseDepartures([
+        north("Am Bus", "bus"),
+        north("Bahnhof Tram", "tram"),
+        north("C S-Bahn", "suburban"),
+        north("D U-Bahn", "subway"),
+      ]),
+      mexikoplatz,
+    );
+    expect(groups.map((g) => g.name)).toEqual(["D U-Bahn", "C S-Bahn", "Bahnhof Tram", "Am Bus"]);
+  });
+
   it("lässt die Himmelsrichtung bei Ringbahn und fehlenden Koordinaten weg", () => {
     const groups = groupByDestination(
       parseDepartures([{ direction: "Irgendwo" }, to("Ringbahn S41 ⟳", 52.6, 13.4)]),

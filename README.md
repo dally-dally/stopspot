@@ -52,7 +52,8 @@ Unter der Liste steht, woher die Daten kommen (grün „Live: BVG“, gelb „Of
 
 Die Abfahrten sind je Endstation gruppiert, z. B. „↑ Richtung Oranienburg (Norden)“. Die
 Himmelsrichtung (8 Stufen) ist die Luftlinie von der Haltestelle zur Endstation, nicht der Weg,
-den die Fahrt zuerst nimmt. Die Ringbahn steht ohne Himmelsrichtung.
+den die Fahrt zuerst nimmt. Die Ringbahn steht ohne Himmelsrichtung. Bei gleicher Richtung
+stehen U-Bahn, S-Bahn, Tram, Bus und dann der übrige Verkehr untereinander.
 
 ## Haltestellen-Daten aktualisieren
 
