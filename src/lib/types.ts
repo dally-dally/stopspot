@@ -1,3 +1,4 @@
+/** Zugleich die Anzeige- und Sortierreihenfolge */
 export const PRODUCTS = [
   "subway",
   "suburban",

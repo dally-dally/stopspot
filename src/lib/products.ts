@@ -1,4 +1,4 @@
-import type { Product } from "./types";
+import { PRODUCTS, type Product } from "./types";
 
 export const PRODUCT_META: Record<
   Product,
@@ -12,16 +12,6 @@ export const PRODUCT_META: Record<
   express: { label: "Fernverkehr", short: "ICE", color: "#3d4c5c", symbol: "F" },
   ferry: { label: "Fähre", short: "F", color: "#0f7fa6", symbol: "⛴" },
 };
-
-export const PRODUCT_ORDER: Product[] = [
-  "subway",
-  "suburban",
-  "tram",
-  "bus",
-  "regional",
-  "express",
-  "ferry",
-];
 
 /** Offizielle Linienfarben aus dem VBB-Fahrplan (GTFS, routes.txt → route_color). */
 const LINE_COLORS: Record<string, string> = {
@@ -68,7 +58,7 @@ export function lineStyle(line: string, product: Product | null) {
 }
 
 export function primaryProduct(products: Product[]): Product {
-  for (const p of PRODUCT_ORDER) if (products.includes(p)) return p;
+  for (const p of PRODUCTS) if (products.includes(p)) return p;
   return "bus";
 }
 

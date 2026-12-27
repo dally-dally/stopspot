@@ -11,8 +11,8 @@ import { useAddressSearch } from "./hooks/useAddressSearch";
 import { DESKTOP_QUERY, PHONE_LANDSCAPE_QUERY, useMediaQuery } from "./hooks/useMediaQuery";
 import { useNearbyStops } from "./hooks/useNearbyStops";
 import { useStopDetails } from "./hooks/useStopDetails";
-import { PRODUCT_META, PRODUCT_ORDER } from "./lib/products";
-import type { Place, Product, Stop } from "./lib/types";
+import { PRODUCT_META } from "./lib/products";
+import { PRODUCTS, type Place, type Product, type Stop } from "./lib/types";
 
 const EXAMPLES = [
   "Alexanderplatz 1",
@@ -62,7 +62,7 @@ export default function App() {
 
   const { stops, source, asOf, loading: loadingStops, progress } = nearby;
   // Aktive Filter bleiben sichtbar, auch wenn es am neuen Ort keine passende Haltestelle gibt.
-  const available = PRODUCT_ORDER.filter(
+  const available = PRODUCTS.filter(
     (p) => filters.includes(p) || stops.some((s) => s.products.includes(p)),
   );
   const visibleStops = filters.length
