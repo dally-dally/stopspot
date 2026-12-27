@@ -1,7 +1,7 @@
 import { BVG_TIMEOUT_MS, bvgCoolingDown, markBvgUnavailable } from "./bvgStatus";
 import { bearing } from "./geo";
 import { fetchJson, HttpError, isAbortError } from "./http";
-import { isProduct, PRODUCTS, type Departure, type GeoPoint } from "./types";
+import { isProduct, PRODUCTS, type Departure, type GeoPoint, type Product } from "./types";
 
 export interface BvgDeparture {
   line?: { name?: string; product?: string };
@@ -135,12 +135,17 @@ type DepartureHost = "bvg" | "vbb";
 async function departuresFrom(
   host: DepartureHost,
   stopId: string,
+  products: Product[],
   timeout: number,
   signal?: AbortSignal,
 ): Promise<Departure[]> {
+  // Schon die Schnittstelle filtert, sonst verdrängen andere Verkehrsmittel die gesuchten
+  const filter = products.length
+    ? PRODUCTS.map((p) => `&${p}=${products.includes(p)}`).join("")
+    : "";
   const url =
     `https://v6.${host}.transport.rest/stops/${encodeURIComponent(stopId)}/departures` +
-    `?duration=45&results=60&pretty=false`;
+    `?duration=45&results=60&pretty=false${filter}`;
   try {
     return parseDepartures(await fetchJson(url, { signal, timeout }));
   } catch (e) {
@@ -154,14 +159,19 @@ async function departuresFrom(
 /**
  * Abfahrten von der BVG, bei Fehler oder Timeout vom VBB (gleiche IDs, gleiches Format).
  * War die BVG gerade erst nicht erreichbar, kommt der VBB zuerst dran.
+ * Ohne „products“ kommen alle Verkehrsmittel.
  */
-export async function getDepartures(stopId: string, signal?: AbortSignal): Promise<Departure[]> {
+export async function getDepartures(
+  stopId: string,
+  signal?: AbortSignal,
+  products: Product[] = [],
+): Promise<Departure[]> {
   if (!hasLiveDepartures(stopId)) return [];
   const [first, second]: DepartureHost[] = bvgCoolingDown() ? ["vbb", "bvg"] : ["bvg", "vbb"];
   try {
-    return await departuresFrom(first, stopId, BVG_TIMEOUT_MS, signal);
+    return await departuresFrom(first, stopId, products, BVG_TIMEOUT_MS, signal);
   } catch (e) {
     if (isAbortError(e)) throw e;
-    return departuresFrom(second, stopId, 8000, signal);
+    return departuresFrom(second, stopId, products, 8000, signal);
   }
 }

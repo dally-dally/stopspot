@@ -1,6 +1,6 @@
 import { useNow } from "../hooks/useNow";
 import { departureLabel, groupByDestination, hasDeparted } from "../lib/departures";
-import type { Departure, Route, Stop } from "../lib/types";
+import type { Departure, Product, Route, Stop } from "../lib/types";
 import { PRODUCT_META, formatDistance, formatDuration, primaryProduct } from "../lib/products";
 
 const CLOCK_TICK_MS = 10_000;
@@ -14,6 +14,8 @@ export default function StopDetail({
   departuresStale,
   loadingDepartures,
   departureError,
+  filters,
+  onResetFilters,
   onClose,
 }: {
   stop: Stop;
@@ -23,12 +25,16 @@ export default function StopDetail({
   departuresStale: boolean;
   loadingDepartures: boolean;
   departureError: string | null;
+  /** Aktive Verkehrsmittel-Filter; departures enthält dann nur diese */
+  filters: Product[];
+  onResetFilters: () => void;
   onClose: () => void;
 }) {
   const meta = PRODUCT_META[primaryProduct(stop.products)];
   const now = useNow(CLOCK_TICK_MS);
   const upcoming = departures.filter((d) => !hasDeparted(d, now));
   const groups = groupByDestination(upcoming, stop);
+  const filterLabel = filters.map((p) => PRODUCT_META[p].label).join(", ");
 
   return (
     <section
@@ -91,6 +97,19 @@ export default function StopDetail({
           {loadingDepartures && <span className="text-[11px] text-slate-400">lädt…</span>}
         </div>
 
+        {filters.length > 0 && (
+          <div className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-blue-50 py-1 pl-3 pr-1 text-xs text-blue-900">
+            <span className="min-w-0">Nur {filterLabel}</span>
+            <button
+              type="button"
+              onClick={onResetFilters}
+              className="shrink-0 rounded-md px-2 py-1 font-medium text-blue-700 transition hover:bg-blue-100 max-lg:min-h-11 max-lg:px-3"
+            >
+              Filter zurücksetzen <span aria-hidden>✕</span>
+            </button>
+          </div>
+        )}
+
         {departureError && !loadingDepartures && (
           <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
             {departureError}
@@ -107,7 +126,7 @@ export default function StopDetail({
 
         {!departureError && !departuresStale && !loadingDepartures && upcoming.length === 0 && (
           <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
-            Keine Abfahrten in den nächsten 45 Minuten gefunden.
+            Keine Abfahrten{filterLabel && ` für ${filterLabel}`} in den nächsten 45 Minuten gefunden.
           </p>
         )}
 

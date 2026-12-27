@@ -45,7 +45,7 @@ export default function App() {
 
   const search = useAddressSearch({ onPlace: changeOrigin, onError: setInputError });
   const nearby = useNearbyStops(origin, radius);
-  const details = useStopDetails(origin, selected);
+  const details = useStopDetails(origin, selected, filters);
 
   const locateMe = () => {
     if (!navigator.geolocation) return;
@@ -57,6 +57,8 @@ export default function App() {
 
   const toggleFilter = (p: Product) =>
     setFilters((f) => (f.includes(p) ? f.filter((x) => x !== p) : [...f, p]));
+
+  const resetFilters = () => setFilters([]);
 
   const { stops, source, asOf, loading: loadingStops, progress } = nearby;
   // Aktive Filter bleiben sichtbar, auch wenn es am neuen Ort keine passende Haltestelle gibt.
@@ -79,7 +81,7 @@ export default function App() {
       available={available}
       filters={filters}
       onToggleFilter={toggleFilter}
-      onResetFilters={() => setFilters([])}
+      onResetFilters={resetFilters}
     />
   );
 
@@ -94,6 +96,8 @@ export default function App() {
         selected={selected}
         onSelect={setSelected}
         details={details}
+        filters={filters}
+        onResetFilters={resetFilters}
         error={error}
         loading={loadingStops}
         progress={progress}
@@ -158,7 +162,13 @@ export default function App() {
         {/* Ergebnisse */}
         <div className="space-y-3 p-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
           {selected && (
-            <StopDetail stop={selected} {...details} onClose={() => setSelected(null)} />
+            <StopDetail
+              stop={selected}
+              {...details}
+              filters={filters}
+              onResetFilters={resetFilters}
+              onClose={() => setSelected(null)}
+            />
           )}
 
           {error && <ErrorBox>{error}</ErrorBox>}

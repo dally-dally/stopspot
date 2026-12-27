@@ -55,6 +55,8 @@ Himmelsrichtung (8 Stufen) ist die Luftlinie von der Haltestelle zur Endstation,
 den die Fahrt zuerst nimmt. Die Ringbahn steht ohne Himmelsrichtung. Bei gleicher Richtung
 stehen U-Bahn, S-Bahn, Tram, Bus und dann der übrige Verkehr untereinander.
 
+Der Verkehrsmittel-Filter gilt auch für die Abfahrten; er lässt sich dort zurücksetzen.
+
 ## Haltestellen-Daten aktualisieren
 
 Die Offline-Haltestellen liegen als `src/data/stops-berlin.json` im Repo (~300 KB, ~90 KB
