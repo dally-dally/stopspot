@@ -59,6 +59,9 @@ und dann der übrige Verkehr untereinander.
 Der Verkehrsmittel-Filter gilt auch für die Abfahrten; er lässt sich dort zurücksetzen und auf dem
 Handy auch direkt umschalten.
 
+Mit dem Stern neben der Überschrift lässt sich ein Ziel anpinnen. Es steht dann an jeder Haltestelle
+oben, von der aus es angefahren wird. Gespeichert wird das nur im Browser (`localStorage`).
+
 ## Haltestellen-Daten aktualisieren
 
 Die Offline-Haltestellen liegen als `src/data/stops-berlin.json` im Repo (~300 KB, ~90 KB
