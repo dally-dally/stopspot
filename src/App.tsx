@@ -68,6 +68,11 @@ export default function App() {
   const visibleStops = filters.length
     ? stops.filter((s) => s.products.some((p) => filters.includes(p)))
     : stops;
+  // The selected stop stays on the map even if the filter excludes it.
+  const mapStops =
+    selected && !visibleStops.some((s) => s.id === selected.id)
+      ? [...visibleStops, selected]
+      : visibleStops;
   const filterHint =
     !loadingStops && stops.length > 0 && visibleStops.length === 0
       ? `Keine Haltestelle für ${filters.map((p) => PRODUCT_META[p].label).join(", ")} im Umkreis. Filter zurücksetzen oder Umkreis vergrößern.`
@@ -92,11 +97,12 @@ export default function App() {
         search={search}
         origin={origin}
         radius={radius}
-        stops={visibleStops}
+        stops={mapStops}
         selected={selected}
         onSelect={setSelected}
         details={details}
         filters={filters}
+        onToggleFilter={toggleFilter}
         onResetFilters={resetFilters}
         error={error}
         loading={loadingStops}
@@ -201,7 +207,7 @@ export default function App() {
       <main className="relative h-[52dvh] min-h-[320px] shrink-0 lg:h-full lg:flex-1">
         <MapView
           origin={origin}
-          stops={visibleStops}
+          stops={mapStops}
           selected={selected}
           route={details.route}
           radius={radius}

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  addProducts,
   departureLabel,
+  filterByProducts,
   groupByDestination,
   hasDeparted,
   hasLiveDepartures,
@@ -151,6 +153,26 @@ describe("nextDepartures", () => {
   it("limits cancelled trips without hiding later departures", () => {
     expect(shown("xxxxxo")).toEqual(["0", "1", "2", "5"]);
   });
+});
+
+it("filters departures by product, or not at all without products", () => {
+  const departures = parseDepartures([
+    { line: { name: "M4", product: "tram" } },
+    { line: { name: "U2", product: "subway" } },
+    { line: { name: "X", product: "zeppelin" } },
+  ]);
+  expect(filterByProducts(departures, ["tram", "bus"]).map((d) => d.line)).toEqual(["M4"]);
+  expect(filterByProducts(departures, [])).toEqual(departures);
+});
+
+it("adds the products of the departures to the known ones", () => {
+  const departures = parseDepartures([
+    { line: { name: "M4", product: "tram" } },
+    { line: { name: "U2", product: "subway" } },
+    { line: { name: "X", product: "zeppelin" } },
+  ]);
+  expect(addProducts(["suburban", "subway"], departures)).toEqual(["subway", "suburban", "tram"]);
+  expect(addProducts(["bus"], [])).toEqual(["bus"]);
 });
 
 describe("departure time", () => {

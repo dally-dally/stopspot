@@ -1,12 +1,15 @@
 import { useNow } from "../hooks/useNow";
+import { usePinnedDestinations } from "../hooks/usePinnedDestinations";
 import {
   departureLabel,
   groupByDestination,
   hasDeparted,
+  hasLiveDepartures,
   nextDepartures,
   viaStop,
 } from "../lib/departures";
-import type { Departure, Product, Route, Stop } from "../lib/types";
+import { pinnedFirst } from "../lib/pins";
+import { PRODUCTS, type Departure, type Product, type Route, type Stop } from "../lib/types";
 import {
   PRODUCT_META,
   formatDistance,
@@ -14,6 +17,8 @@ import {
   lineStyle,
   primaryProduct,
 } from "../lib/products";
+import { cn } from "../utils/cn";
+import ProductFilter from "./ProductFilter";
 
 const CLOCK_TICK_MS = 10_000;
 const DEPARTURES_PER_DESTINATION = 3;
@@ -23,10 +28,12 @@ export default function StopDetail({
   route,
   loadingRoute,
   departures,
+  departureProducts,
   departuresStale,
   loadingDepartures,
   departureError,
   filters,
+  onToggleFilter,
   onResetFilters,
   onClose,
 }: {
@@ -34,19 +41,28 @@ export default function StopDetail({
   route: Route | null;
   loadingRoute: boolean;
   departures: Departure[];
+  departureProducts: Product[];
   departuresStale: boolean;
   loadingDepartures: boolean;
   departureError: string | null;
   /** Active product filters; departures then contains only these */
   filters: Product[];
+  /** If set, filter buttons are shown here (mobile, where the filter panel is hidden) */
+  onToggleFilter?: (p: Product) => void;
   onResetFilters: () => void;
   onClose: () => void;
 }) {
   const meta = PRODUCT_META[primaryProduct(stop.products)];
   const now = useNow(CLOCK_TICK_MS);
   const upcoming = departures.filter((d) => !hasDeparted(d, now));
-  const groups = groupByDestination(upcoming, stop);
+  const { pins, togglePin } = usePinnedDestinations();
+  const groups = pinnedFirst(groupByDestination(upcoming, stop), pins);
   const filterLabel = filters.map((p) => PRODUCT_META[p].label).join(", ");
+  // Active filters stay visible, so that they can be turned off even if the stop lacks them.
+  const filterOptions = PRODUCTS.filter((p) =>
+    [stop.products, departureProducts, filters].some((products) => products.includes(p)),
+  );
+  const showFilter = onToggleFilter && hasLiveDepartures(stop.id) && filterOptions.length > 1;
 
   return (
     <section
@@ -109,7 +125,17 @@ export default function StopDetail({
           {loadingDepartures && <span className="text-[11px] text-slate-400">lädt…</span>}
         </div>
 
-        {filters.length > 0 && (
+        {showFilter && (
+          <ProductFilter
+            className="mb-3"
+            available={filterOptions}
+            filters={filters}
+            onToggle={onToggleFilter}
+            onReset={onResetFilters}
+          />
+        )}
+
+        {!showFilter && filters.length > 0 && (
           <div className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-blue-50 py-1 pl-3 pr-1 text-xs text-blue-900">
             <span className="min-w-0">Nur {filterLabel}</span>
             <button
@@ -146,10 +172,19 @@ export default function StopDetail({
         <div className="max-h-80 space-y-3 overflow-y-auto pr-1 max-lg:max-h-none max-lg:overflow-visible max-lg:pr-0">
           {groups.map((group) => (
             <div key={group.name}>
-              <h5 className="mb-1.5 border-b border-slate-100 pb-1 text-[11px] font-semibold text-slate-500">
-                {group.arrow && <span aria-hidden>{group.arrow} </span>}
-                {group.label}
-              </h5>
+              <div className="mb-1.5 flex items-center justify-between gap-2 border-b border-slate-100 pb-1">
+                <h5 className="min-w-0 text-[11px] font-semibold text-slate-500">
+                  {group.arrow && <span aria-hidden>{group.arrow} </span>}
+                  {group.label}
+                </h5>
+                {group.name && (
+                  <PinButton
+                    label={group.label}
+                    pinned={pins.includes(group.name)}
+                    onToggle={() => togglePin(group.name)}
+                  />
+                )}
+              </div>
               <ul className="space-y-1.5">
                 {nextDepartures(group.departures, DEPARTURES_PER_DESTINATION).map((d, i) => {
                   const via = viaStop(d.direction);
@@ -186,5 +221,32 @@ export default function StopDetail({
         </div>
       </div>
     </section>
+  );
+}
+
+function PinButton({
+  label,
+  pinned,
+  onToggle,
+}: {
+  label: string;
+  pinned: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={pinned}
+      aria-label={`${label} oben anpinnen`}
+      title={pinned ? "Nicht mehr anpinnen" : "Oben anpinnen"}
+      // On mobile, the negative margins keep the 44px tap area from stretching the heading.
+      className={cn(
+        "-my-1 flex h-6 w-6 shrink-0 items-center justify-center rounded text-sm leading-none transition max-lg:-my-3.5 max-lg:-mr-3 max-lg:h-11 max-lg:w-11 max-lg:text-lg",
+        pinned ? "text-amber-500" : "text-slate-400 hover:text-amber-500",
+      )}
+    >
+      <span aria-hidden>{pinned ? "★" : "☆"}</span>
+    </button>
   );
 }
