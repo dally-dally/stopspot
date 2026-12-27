@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatDistance, formatDuration, primaryProduct, walkMinutes } from "./products";
+import {
+  formatDistance,
+  formatDuration,
+  lineStyle,
+  PRODUCT_META,
+  primaryProduct,
+  walkMinutes,
+} from "./products";
 
 describe("Formatierung", () => {
   it("formatiert Distanzen", () => {
@@ -16,6 +23,21 @@ describe("Formatierung", () => {
   it("schätzt Gehminuten mit 80 m/min", () => {
     expect(walkMinutes(0)).toBe(1);
     expect(walkMinutes(400)).toBe(5);
+  });
+});
+
+describe("lineStyle", () => {
+  it("nimmt für S- und U-Bahn die Linienfarbe, auf Gelb mit schwarzer Schrift", () => {
+    expect(lineStyle("S7", "suburban")).toEqual({ backgroundColor: "#816da6", color: "#fff" });
+    expect(lineStyle("U4", "subway")).toEqual({ backgroundColor: "#f0d722", color: "#000" });
+  });
+
+  it("bleibt bei Ersatzbussen und unbekannten Linien bei der Farbe des Verkehrsmittels", () => {
+    expect(lineStyle("U4", "bus")).toEqual({
+      backgroundColor: PRODUCT_META.bus.color,
+      color: "#fff",
+    });
+    expect(lineStyle("S99", "suburban").backgroundColor).toBe(PRODUCT_META.suburban.color);
   });
 });
 

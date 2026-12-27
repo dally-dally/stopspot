@@ -1,7 +1,13 @@
 import { useNow } from "../hooks/useNow";
 import { departureLabel, groupByDestination, hasDeparted } from "../lib/departures";
 import type { Departure, Product, Route, Stop } from "../lib/types";
-import { PRODUCT_META, formatDistance, formatDuration, primaryProduct } from "../lib/products";
+import {
+  PRODUCT_META,
+  formatDistance,
+  formatDuration,
+  lineStyle,
+  primaryProduct,
+} from "../lib/products";
 
 const CLOCK_TICK_MS = 10_000;
 const DEPARTURES_PER_DIRECTION = 3;
@@ -141,10 +147,8 @@ export default function StopDetail({
                 {group.departures.slice(0, DEPARTURES_PER_DIRECTION).map((d, i) => (
                   <li key={i} className="flex items-center gap-2.5 text-sm">
                     <span
-                      className="w-12 shrink-0 truncate rounded px-1.5 py-[3px] text-center text-[11px] font-bold text-white"
-                      style={{
-                        backgroundColor: d.product ? PRODUCT_META[d.product].color : "#64748b",
-                      }}
+                      className="w-12 shrink-0 truncate rounded px-1.5 py-[3px] text-center text-[11px] font-bold"
+                      style={lineStyle(d.line, d.product)}
                     >
                       {d.line}
                     </span>

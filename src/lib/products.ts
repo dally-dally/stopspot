@@ -23,6 +23,50 @@ export const PRODUCT_ORDER: Product[] = [
   "ferry",
 ];
 
+/** Offizielle Linienfarben aus dem VBB-Fahrplan (GTFS, routes.txt → route_color). */
+const LINE_COLORS: Record<string, string> = {
+  S1: "#da6ba2",
+  S15: "#da6ba2",
+  S2: "#007734",
+  S25: "#007734",
+  S26: "#007734",
+  S3: "#0066ad",
+  S41: "#ad5937",
+  S42: "#cb6418",
+  S46: "#cd9c53",
+  S47: "#cd9c53",
+  S5: "#eb7405",
+  S7: "#816da6",
+  S75: "#816da6",
+  S8: "#66aa22",
+  S85: "#66aa22",
+  S9: "#992746",
+  U1: "#7dad4c",
+  U2: "#da421e",
+  U3: "#16683d",
+  U4: "#f0d722",
+  U5: "#7e5330",
+  U6: "#8c6dab",
+  U7: "#009bd5",
+  U8: "#224f86",
+  U9: "#f3791d",
+};
+/** Auf diesen Farben steht laut Fahrplan schwarze Schrift. */
+const BLACK_TEXT = new Set(["U4", "U9"]);
+
+/**
+ * Farben eines Linienschilds: S- und U-Bahn in der Linienfarbe, alles andere nach
+ * Verkehrsmittel. Ersatzbusse heißen wie die Bahn („U6“), bleiben aber Bus.
+ */
+export function lineStyle(line: string, product: Product | null) {
+  const rail = product === "subway" || product === "suburban";
+  const own = rail ? LINE_COLORS[line] : undefined;
+  return {
+    backgroundColor: own ?? (product ? PRODUCT_META[product].color : "#64748b"),
+    color: own && BLACK_TEXT.has(line) ? "#000" : "#fff",
+  };
+}
+
 export function primaryProduct(products: Product[]): Product {
   for (const p of PRODUCT_ORDER) if (products.includes(p)) return p;
   return "bus";
