@@ -41,8 +41,11 @@ const LINE_COLORS: Record<string, string> = {
   U8: "#224f86",
   U9: "#f3791d",
 };
-/** Auf diesen Farben steht laut Fahrplan schwarze Schrift. */
-const BLACK_TEXT = new Set(["U4", "U9"]);
+/**
+ * Schwarze Schrift auf hellen Linienfarben. Laut Fahrplan gilt das nur für U4 und U9, auf den
+ * übrigen hätte Weiß aber weniger als 3:1 Kontrast.
+ */
+const BLACK_TEXT = new Set(["S46", "S47", "S5", "S8", "S85", "U1", "U4", "U9"]);
 
 /**
  * Farben eines Linienschilds: S- und U-Bahn in der Linienfarbe, alles andere nach

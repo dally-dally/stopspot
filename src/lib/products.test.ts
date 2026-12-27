@@ -32,6 +32,14 @@ describe("lineStyle", () => {
     expect(lineStyle("U4", "subway")).toEqual({ backgroundColor: "#f0d722", color: "#000" });
   });
 
+  it("nimmt schwarze Schrift, wo Weiß auf der Linienfarbe kaum lesbar ist", () => {
+    for (const line of ["S46", "S47", "S5", "S8", "S85"]) {
+      expect(lineStyle(line, "suburban").color).toBe("#000");
+    }
+    expect(lineStyle("U1", "subway").color).toBe("#000");
+    expect(lineStyle("U7", "subway").color).toBe("#fff");
+  });
+
   it("bleibt bei Ersatzbussen und unbekannten Linien bei der Farbe des Verkehrsmittels", () => {
     expect(lineStyle("U4", "bus")).toEqual({
       backgroundColor: PRODUCT_META.bus.color,
