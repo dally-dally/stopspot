@@ -22,7 +22,7 @@ npm run dev
 
 Vektorkarte mit [MapLibre GL JS](https://maplibre.org), Kacheln und Stil von
 [OpenFreeMap](https://openfreemap.org) (OpenStreetMap-Daten, kein API-Key, kein Nutzungslimit).
-Der Stil ist in `src/components/map/MapLibreMap.tsx` (`STYLES`) einstellbar und zum Vergleichen
+Der Stil ist in `src/components/map/MapCanvas.tsx` (`STYLES`) einstellbar und zum Vergleichen
 per URL umschaltbar, z. B. `?style=liberty` (`positron`, `liberty`, `bright`, `dark`).
 OpenFreeMap ist spendenfinanziert und hat kein SLA; ein Wechsel des Anbieters ist nur eine
 geänderte Style-URL.

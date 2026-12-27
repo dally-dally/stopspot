@@ -1,16 +1,14 @@
 import { lazy, Suspense } from "react";
 import type { MapViewProps } from "./map/types";
-import { MAPLIBRE_ATTRIBUTION } from "./map/attribution";
-
-export type { MapInsets } from "./map/types";
+import { MAP_ATTRIBUTION } from "./map/attribution";
 
 /** MapLibre is large and only loaded on demand. */
-const Engine = lazy(() => import("./map/MapLibreMap"));
+const MapCanvas = lazy(() => import("./map/MapCanvas"));
 
 export default function MapView(props: MapViewProps) {
   return (
     <Suspense fallback={<div className="h-full w-full bg-slate-200" />}>
-      <Engine {...props} />
+      <MapCanvas {...props} />
     </Suspense>
   );
 }
@@ -22,7 +20,7 @@ export function MapAttribution({ className }: { className?: string }) {
       className={className}
       // static string from this module
       dangerouslySetInnerHTML={{
-        __html: MAPLIBRE_ATTRIBUTION,
+        __html: MAP_ATTRIBUTION,
       }}
     />
   );

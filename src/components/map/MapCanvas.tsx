@@ -250,7 +250,7 @@ function tooltipContent(stop: Stop) {
   return root;
 }
 
-export default function MapLibreMap({
+export default function MapCanvas({
   origin,
   stops,
   selected,
