@@ -8,6 +8,7 @@ describe("getDepartures", () => {
   let bvg: () => Promise<Response>;
   let vbb: () => Promise<Response>;
   let hosts: string[];
+  let urls: URL[];
 
   // Frischer Modulzustand pro Test (die BVG-Sperre liegt im Modul und in sessionStorage)
   const load = async () => {
@@ -18,10 +19,12 @@ describe("getDepartures", () => {
   beforeEach(() => {
     globalThis.sessionStorage?.clear();
     hosts = [];
+    urls = [];
     bvg = async () => answer("BVG");
     vbb = async () => answer("VBB");
     vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
       init.signal?.throwIfAborted();
+      urls.push(new URL(url));
       const host = new URL(url).host.split(".")[1];
       hosts.push(host);
       return host === "bvg" ? bvg() : vbb();
@@ -60,6 +63,19 @@ describe("getDepartures", () => {
     bvg = async () => answer("BVG");
     vbb = async () => new Response("", { status: 503 });
     expect((await getDepartures(STOP))[0].line).toBe("BVG");
+  });
+
+  it("lässt die Schnittstelle nach Verkehrsmittel filtern, auch beim Ersatz", async () => {
+    bvg = async () => new Response("", { status: 503 });
+    const { getDepartures } = await load();
+    await getDepartures(STOP, undefined, ["suburban"]);
+    for (const url of urls) {
+      expect(url.searchParams.get("suburban")).toBe("true");
+      expect(url.searchParams.get("bus")).toBe("false");
+    }
+    expect(hosts).toEqual(["bvg", "vbb"]);
+    await getDepartures(STOP);
+    expect(urls.at(-1)!.searchParams.has("bus")).toBe(false);
   });
 
   it("meldet einen Fehler, wenn beide ausfallen", async () => {

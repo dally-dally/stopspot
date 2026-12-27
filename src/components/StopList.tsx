@@ -1,9 +1,9 @@
-import type { Stop } from "../lib/types";
-import { PRODUCT_META, PRODUCT_ORDER, formatDistance, walkMinutes } from "../lib/products";
+import { PRODUCTS, type Stop } from "../lib/types";
+import { PRODUCT_META, formatDistance, walkMinutes } from "../lib/products";
 import { cn } from "../utils/cn";
 
 function ProductBadges({ stop }: { stop: Stop }) {
-  const sorted = PRODUCT_ORDER.filter((p) => stop.products.includes(p));
+  const sorted = PRODUCTS.filter((p) => stop.products.includes(p));
   return (
     <div className="flex flex-wrap gap-1">
       {sorted.map((p) => (

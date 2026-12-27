@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { departureLabel, hasDeparted, hasLiveDepartures, parseDepartures } from "./departures";
+import {
+  departureLabel,
+  groupByDestination,
+  hasDeparted,
+  hasLiveDepartures,
+  parseDepartures,
+  shortDestination,
+  viaStop,
+} from "./departures";
 
 describe("parseDepartures", () => {
   it("akzeptiert Array und {departures}-Objekt, rechnet Verspätung in Minuten", () => {
@@ -20,6 +28,7 @@ describe("parseDepartures", () => {
         line: "U7",
         product: "subway",
         direction: "Rudow",
+        destination: null,
         when: "2026-10-11T12:05:00+02:00",
         plannedWhen: "2026-10-11T12:03:00+02:00",
         delay: 2,
@@ -34,6 +43,96 @@ describe("parseDepartures", () => {
     const [d] = parseDepartures([{ line: { name: "X", product: "zeppelin" } }]);
     expect(d.product).toBeNull();
     expect(d.line).toBe("X");
+  });
+});
+
+it("kürzt Endstationen für die Überschrift", () => {
+  expect(shortDestination("S+U Alexanderplatz Bhf (Berlin)")).toBe("Alexanderplatz");
+  expect(shortDestination("S Oranienburg Bhf")).toBe("Oranienburg");
+  expect(shortDestination("S+U Berlin Hauptbahnhof [Gleis 1-8]")).toBe("Berlin Hauptbahnhof");
+  expect(shortDestination("Steinstücken")).toBe("Steinstücken");
+  expect(shortDestination("Nauen, Bahnhof")).toBe("Nauen");
+  expect(shortDestination("Stralsund, Hauptbahnhof")).toBe("Stralsund, Hauptbahnhof");
+  expect(shortDestination("U Leopoldplatz via S+U Wedding")).toBe("Leopoldplatz");
+});
+
+it("liest den Zwischenhalt aus der Richtung", () => {
+  expect(viaStop("S+U Zoologischer Garten via Potsdamer Platz")).toBe("Potsdamer Platz");
+  expect(viaStop("S Oranienburg Bhf")).toBeNull();
+});
+
+describe("groupByDestination", () => {
+  const mexikoplatz = { lat: 52.4372, lon: 13.2321 };
+  const to = (direction: string, latitude: number, longitude: number) => ({
+    direction,
+    destination: { location: { latitude, longitude } },
+  });
+
+  it("gruppiert je Endstation mit Himmelsrichtung, im Uhrzeigersinn ab Norden", () => {
+    const groups = groupByDestination(
+      parseDepartures([
+        to("Steinstücken", 52.38905, 13.12988),
+        to("S Oranienburg Bhf", 52.7537, 13.2497),
+        to("Rathaus Zehlendorf", 52.4333, 13.2589),
+        to("S Oranienburg Bhf", 52.7537, 13.2497),
+      ]),
+      mexikoplatz,
+    );
+    expect(groups.map((g) => [g.label, g.departures.length])).toEqual([
+      ["↑ Richtung Oranienburg (Norden)", 2],
+      ["→ Richtung Rathaus Zehlendorf (Osten)", 1],
+      ["↙ Richtung Steinstücken (Südwesten)", 1],
+    ]);
+  });
+
+  it("sortiert bei gleicher Richtung nach U, S, Tram, Bus", () => {
+    const north = (direction: string, product: string) => ({
+      ...to(direction, 52.6, 13.2321),
+      line: { name: "x", product },
+    });
+    const groups = groupByDestination(
+      parseDepartures([
+        north("Am Bus", "bus"),
+        north("Bahnhof Tram", "tram"),
+        north("C S-Bahn", "suburban"),
+        north("D U-Bahn", "subway"),
+      ]),
+      mexikoplatz,
+    );
+    expect(groups.map((g) => g.name)).toEqual(["D U-Bahn", "C S-Bahn", "Bahnhof Tram", "Am Bus"]);
+  });
+
+  it("fasst verschiedene Schreibweisen und Wege zum selben Ziel zusammen", () => {
+    const groups = groupByDestination(
+      parseDepartures([
+        to("Nauen", 52.6129, 12.8861),
+        to("Nauen, Bahnhof", 52.6129, 12.8861),
+        to("S+U Zoologischer Garten via Reichstag", 52.5072, 13.3325),
+        to("S+U Zoologischer Garten via Potsdamer Platz", 52.5072, 13.3325),
+      ]),
+      { lat: 52.5215, lon: 13.4115 },
+    );
+    expect(groups.map((g) => [g.name, g.departures.length])).toEqual([
+      ["Nauen", 2],
+      ["Zoologischer Garten", 2],
+    ]);
+  });
+
+  it("nennt bei Schleifenfahrten zurück zur Haltestelle keine Himmelsrichtung", () => {
+    // Bus 114 ab S Wannsee: Richtung „Heckeshorn“, Endstation laut Schnittstelle S Wannsee
+    const groups = groupByDestination(
+      parseDepartures([to("Heckeshorn", 52.4205, 13.1795)]),
+      { lat: 52.4214, lon: 13.1793 },
+    );
+    expect(groups.map((g) => g.label)).toEqual(["Richtung Heckeshorn"]);
+  });
+
+  it("lässt die Himmelsrichtung bei Ringbahn und fehlenden Koordinaten weg", () => {
+    const groups = groupByDestination(
+      parseDepartures([{ direction: "Irgendwo" }, to("Ringbahn S41 ⟳", 52.6, 13.4)]),
+      mexikoplatz,
+    );
+    expect(groups.map((g) => g.label)).toEqual(["Richtung Irgendwo", "Ringbahn S41 ⟳"]);
   });
 });
 

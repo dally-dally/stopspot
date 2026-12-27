@@ -48,6 +48,16 @@ Reihenfolge der Haltestellensuche (`findStops` in `src/lib/stops.ts`):
 Unter der Liste steht, woher die Daten kommen (grün „Live: BVG“, gelb „Offline: …“).
 | Fußweg-Routing            | [OSRM (FOSSGIS)](https://routing.openstreetmap.de)                     | Fallback: Luftlinie |
 
+## Abfahrten nach Richtung
+
+Die Abfahrten sind je Endstation gruppiert, z. B. „↑ Richtung Oranienburg (Norden)“. Die
+Himmelsrichtung (8 Stufen) ist die Luftlinie von der Haltestelle zur Endstation, nicht der Weg,
+den die Fahrt zuerst nimmt. Die Ringbahn und Schleifenfahrten, die wieder an der Haltestelle
+enden, stehen ohne Himmelsrichtung. Bei gleicher Richtung stehen U-Bahn, S-Bahn, Tram, Bus
+und dann der übrige Verkehr untereinander.
+
+Der Verkehrsmittel-Filter gilt auch für die Abfahrten; er lässt sich dort zurücksetzen.
+
 ## Haltestellen-Daten aktualisieren
 
 Die Offline-Haltestellen liegen als `src/data/stops-berlin.json` im Repo (~300 KB, ~90 KB

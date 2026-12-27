@@ -11,8 +11,8 @@ import { useAddressSearch } from "./hooks/useAddressSearch";
 import { DESKTOP_QUERY, PHONE_LANDSCAPE_QUERY, useMediaQuery } from "./hooks/useMediaQuery";
 import { useNearbyStops } from "./hooks/useNearbyStops";
 import { useStopDetails } from "./hooks/useStopDetails";
-import { PRODUCT_META, PRODUCT_ORDER } from "./lib/products";
-import type { Place, Product, Stop } from "./lib/types";
+import { PRODUCT_META } from "./lib/products";
+import { PRODUCTS, type Place, type Product, type Stop } from "./lib/types";
 
 const EXAMPLES = [
   "Alexanderplatz 1",
@@ -45,7 +45,7 @@ export default function App() {
 
   const search = useAddressSearch({ onPlace: changeOrigin, onError: setInputError });
   const nearby = useNearbyStops(origin, radius);
-  const details = useStopDetails(origin, selected);
+  const details = useStopDetails(origin, selected, filters);
 
   const locateMe = () => {
     if (!navigator.geolocation) return;
@@ -58,9 +58,11 @@ export default function App() {
   const toggleFilter = (p: Product) =>
     setFilters((f) => (f.includes(p) ? f.filter((x) => x !== p) : [...f, p]));
 
+  const resetFilters = () => setFilters([]);
+
   const { stops, source, asOf, loading: loadingStops, progress } = nearby;
   // Aktive Filter bleiben sichtbar, auch wenn es am neuen Ort keine passende Haltestelle gibt.
-  const available = PRODUCT_ORDER.filter(
+  const available = PRODUCTS.filter(
     (p) => filters.includes(p) || stops.some((s) => s.products.includes(p)),
   );
   const visibleStops = filters.length
@@ -79,7 +81,7 @@ export default function App() {
       available={available}
       filters={filters}
       onToggleFilter={toggleFilter}
-      onResetFilters={() => setFilters([])}
+      onResetFilters={resetFilters}
     />
   );
 
@@ -94,6 +96,8 @@ export default function App() {
         selected={selected}
         onSelect={setSelected}
         details={details}
+        filters={filters}
+        onResetFilters={resetFilters}
         error={error}
         loading={loadingStops}
         progress={progress}
@@ -158,7 +162,13 @@ export default function App() {
         {/* Ergebnisse */}
         <div className="space-y-3 p-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
           {selected && (
-            <StopDetail stop={selected} {...details} onClose={() => setSelected(null)} />
+            <StopDetail
+              stop={selected}
+              {...details}
+              filters={filters}
+              onResetFilters={resetFilters}
+              onClose={() => setSelected(null)}
+            />
           )}
 
           {error && <ErrorBox>{error}</ErrorBox>}

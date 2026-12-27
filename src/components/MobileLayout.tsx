@@ -11,7 +11,7 @@ import type { AddressSearch } from "../hooks/useAddressSearch";
 import type { useStopDetails } from "../hooks/useStopDetails";
 import { formatDuration, walkMinutes } from "../lib/products";
 import type { StopsProgress } from "../lib/stops";
-import type { GeoPoint, Place, Stop, StopSource } from "../lib/types";
+import type { GeoPoint, Place, Product, Stop, StopSource } from "../lib/types";
 import { cn } from "../utils/cn";
 import BottomSheet, { type Snap } from "./BottomSheet";
 import { MapLoadingBar } from "./LoadingStatus";
@@ -33,6 +33,8 @@ interface Props {
   selected: Stop | null;
   onSelect: (stop: Stop | null) => void;
   details: Details;
+  filters: Product[];
+  onResetFilters: () => void;
   error: string | null;
   loading: boolean;
   progress: StopsProgress | null;
@@ -151,7 +153,13 @@ export default function MobileLayout(props: Props) {
     >
       {selected && (
         <div ref={detailRef} tabIndex={-1} className="p-4 pt-1 outline-none">
-          <StopDetail stop={selected} {...details} onClose={back} />
+          <StopDetail
+            stop={selected}
+            {...details}
+            filters={props.filters}
+            onResetFilters={props.onResetFilters}
+            onClose={back}
+          />
         </div>
       )}
       {/* Liste bleibt gemountet, damit die Scrollposition erhalten bleibt */}
