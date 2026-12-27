@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { bvgCoolingDown } from "./bvgStatus";
 import { parseDepartures } from "./departures";
-import { boardingIndex, boardingStatus, parseTrip, type ApiTrip } from "./trip";
+import { boardingIndex, boardingStatus, getTrip, parseTrip, type ApiTrip } from "./trip";
 
 const at = (minute: number) => `2026-12-27T22:${String(minute).padStart(2, "0")}:00+01:00`;
 
@@ -83,6 +84,34 @@ describe("boardingStatus", () => {
   it("does not report a trip as cancelled that only starts here", () => {
     const trip = tripWith({ arrival: null, departure: at(5), cancelled: true });
     expect(boardingStatus(departure, trip, 1).cancelled).toBe(false);
+  });
+});
+
+describe("getTrip", () => {
+  const ref = { id: "1|2", host: "bvg", boardingId: null } as const;
+  const respond = (response: Response) => {
+    const fetch = vi.fn<(url: string) => Promise<Response>>(async () => response);
+    vi.stubGlobal("fetch", fetch);
+    return fetch;
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("asks the instance that listed the departure", async () => {
+    const fetch = respond(new Response(JSON.stringify({ trip: loop })));
+    expect((await getTrip({ ...ref, host: "vbb" })).stops).toHaveLength(3);
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(fetch.mock.calls[0][0]).toMatch(/^https:\/\/v6\.vbb\.transport\.rest\/trips\/1%7C2\?/);
+  });
+
+  it("rejects a trip without stops", async () => {
+    respond(new Response('{"trip":{}}'));
+    await expect(getTrip(ref)).rejects.toThrow("Fahrt ohne Halte");
+  });
+
+  it("does not start the BVG cooldown if a trip fails", async () => {
+    respond(new Response("", { status: 500 }));
+    await expect(getTrip(ref)).rejects.toThrow("HTTP 500");
+    expect(bvgCoolingDown()).toBe(false);
   });
 });
 

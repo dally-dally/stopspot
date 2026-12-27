@@ -1,6 +1,5 @@
-import { markBvgUnavailable } from "./bvgStatus";
 import { haversine } from "./geo";
-import { fetchJson, HttpError, isAbortError } from "./http";
+import { fetchJson } from "./http";
 import type { Departure, GeoPoint, Trip, TripRef, TripStop } from "./types";
 
 interface ApiStopover {
@@ -119,18 +118,15 @@ export function boardingStatus(
   };
 }
 
-/** Only the instance that listed the departure knows its trip ID, so there is no fallback. */
+/**
+ * Only the instance that listed the departure knows its trip ID, so there is no fallback. An error
+ * may concern just this trip and therefore does not start the BVG cooldown.
+ */
 export async function getTrip(ref: TripRef, signal?: AbortSignal): Promise<Trip> {
   const url =
     `https://v6.${ref.host}.transport.rest/trips/${encodeURIComponent(ref.id)}` +
     `?stopovers=true&polyline=true&pretty=false`;
-  try {
-    const trip = parseTrip(await fetchJson(url, { signal, timeout: 10_000 }));
-    if (trip.stops.length === 0) throw new Error("Fahrt ohne Halte");
-    return trip;
-  } catch (e) {
-    const outage = e instanceof HttpError && e.status >= 500;
-    if (ref.host === "bvg" && outage && !isAbortError(e)) markBvgUnavailable();
-    throw e;
-  }
+  const trip = parseTrip(await fetchJson(url, { signal, timeout: 10_000 }));
+  if (trip.stops.length === 0) throw new Error("Fahrt ohne Halte");
+  return trip;
 }
