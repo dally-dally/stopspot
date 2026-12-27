@@ -6,6 +6,7 @@ import {
   hasLiveDepartures,
   parseDepartures,
   shortDestination,
+  viaStop,
 } from "./departures";
 
 describe("parseDepartures", () => {
@@ -50,6 +51,14 @@ it("kürzt Endstationen für die Überschrift", () => {
   expect(shortDestination("S Oranienburg Bhf")).toBe("Oranienburg");
   expect(shortDestination("S+U Berlin Hauptbahnhof [Gleis 1-8]")).toBe("Berlin Hauptbahnhof");
   expect(shortDestination("Steinstücken")).toBe("Steinstücken");
+  expect(shortDestination("Nauen, Bahnhof")).toBe("Nauen");
+  expect(shortDestination("Stralsund, Hauptbahnhof")).toBe("Stralsund, Hauptbahnhof");
+  expect(shortDestination("U Leopoldplatz via S+U Wedding")).toBe("Leopoldplatz");
+});
+
+it("liest den Zwischenhalt aus der Richtung", () => {
+  expect(viaStop("S+U Zoologischer Garten via Potsdamer Platz")).toBe("Potsdamer Platz");
+  expect(viaStop("S Oranienburg Bhf")).toBeNull();
 });
 
 describe("groupByDestination", () => {
@@ -91,6 +100,31 @@ describe("groupByDestination", () => {
       mexikoplatz,
     );
     expect(groups.map((g) => g.name)).toEqual(["D U-Bahn", "C S-Bahn", "Bahnhof Tram", "Am Bus"]);
+  });
+
+  it("fasst verschiedene Schreibweisen und Wege zum selben Ziel zusammen", () => {
+    const groups = groupByDestination(
+      parseDepartures([
+        to("Nauen", 52.6129, 12.8861),
+        to("Nauen, Bahnhof", 52.6129, 12.8861),
+        to("S+U Zoologischer Garten via Reichstag", 52.5072, 13.3325),
+        to("S+U Zoologischer Garten via Potsdamer Platz", 52.5072, 13.3325),
+      ]),
+      { lat: 52.5215, lon: 13.4115 },
+    );
+    expect(groups.map((g) => [g.name, g.departures.length])).toEqual([
+      ["Nauen", 2],
+      ["Zoologischer Garten", 2],
+    ]);
+  });
+
+  it("nennt bei Schleifenfahrten zurück zur Haltestelle keine Himmelsrichtung", () => {
+    // Bus 114 ab S Wannsee: Richtung „Heckeshorn“, Endstation laut Schnittstelle S Wannsee
+    const groups = groupByDestination(
+      parseDepartures([to("Heckeshorn", 52.4205, 13.1795)]),
+      { lat: 52.4214, lon: 13.1793 },
+    );
+    expect(groups.map((g) => g.label)).toEqual(["Richtung Heckeshorn"]);
   });
 
   it("lässt die Himmelsrichtung bei Ringbahn und fehlenden Koordinaten weg", () => {

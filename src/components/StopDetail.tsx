@@ -1,5 +1,5 @@
 import { useNow } from "../hooks/useNow";
-import { departureLabel, groupByDestination, hasDeparted } from "../lib/departures";
+import { departureLabel, groupByDestination, hasDeparted, viaStop } from "../lib/departures";
 import type { Departure, Product, Route, Stop } from "../lib/types";
 import {
   PRODUCT_META,
@@ -144,29 +144,35 @@ export default function StopDetail({
                 {group.label}
               </h5>
               <ul className="space-y-1.5">
-                {group.departures.slice(0, DEPARTURES_PER_DIRECTION).map((d, i) => (
-                  <li key={i} className="flex items-center gap-2.5 text-sm">
-                    <span
-                      className="w-12 shrink-0 truncate rounded px-1.5 py-[3px] text-center text-[11px] font-bold"
-                      style={lineStyle(d.line, d.product)}
-                    >
-                      {d.line}
-                    </span>
-                    <span className="ml-auto shrink-0 text-right text-xs font-medium text-slate-900">
-                      {d.cancelled ? (
-                        <>
-                          <s className="text-slate-400">{departureLabel(d, now)}</s>
-                          <span className="ml-1 text-rose-600">fällt aus</span>
-                        </>
-                      ) : (
-                        departureLabel(d, now)
+                {group.departures.slice(0, DEPARTURES_PER_DIRECTION).map((d, i) => {
+                  const via = viaStop(d.direction);
+                  return (
+                    <li key={i} className="flex items-center gap-2.5 text-sm">
+                      <span
+                        className="w-12 shrink-0 truncate rounded px-1.5 py-[3px] text-center text-[11px] font-bold"
+                        style={lineStyle(d.line, d.product)}
+                      >
+                        {d.line}
+                      </span>
+                      {via && (
+                        <span className="min-w-0 truncate text-xs text-slate-500">via {via}</span>
                       )}
-                      {!d.cancelled && d.delay != null && d.delay > 0 && (
-                        <span className="ml-1 text-rose-600">+{d.delay}</span>
-                      )}
-                    </span>
-                  </li>
-                ))}
+                      <span className="ml-auto shrink-0 text-right text-xs font-medium text-slate-900">
+                        {d.cancelled ? (
+                          <>
+                            <s className="text-slate-400">{departureLabel(d, now)}</s>
+                            <span className="ml-1 text-rose-600">fällt aus</span>
+                          </>
+                        ) : (
+                          departureLabel(d, now)
+                        )}
+                        {!d.cancelled && d.delay != null && d.delay > 0 && (
+                          <span className="ml-1 text-rose-600">+{d.delay}</span>
+                        )}
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           ))}

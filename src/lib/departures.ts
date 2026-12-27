@@ -1,5 +1,5 @@
 import { BVG_TIMEOUT_MS, bvgCoolingDown, markBvgUnavailable } from "./bvgStatus";
-import { bearing } from "./geo";
+import { bearing, haversine } from "./geo";
 import { fetchJson, HttpError, isAbortError } from "./http";
 import { isProduct, PRODUCTS, type Departure, type GeoPoint, type Product } from "./types";
 
@@ -44,13 +44,27 @@ const COMPASS = [
   { arrow: "↖", name: "Nordwesten" },
 ] as const;
 
-/** "S+U Alexanderplatz Bhf (Berlin) [Gleis 1-8]" → "Alexanderplatz" */
+/** Näher liegt die Endstation praktisch an der Haltestelle selbst (Schleifenfahrt). */
+const MIN_COMPASS_DISTANCE_M = 150;
+
+const VIA = /\s+via\s+(.+)$/;
+
+/** "S+U Zoologischer Garten via Reichstag" → "Reichstag" */
+export function viaStop(direction: string): string | null {
+  return VIA.exec(direction)?.[1] ?? null;
+}
+
+/**
+ * "S+U Alexanderplatz Bhf (Berlin) [Gleis 1-8]" → "Alexanderplatz", "Nauen, Bahnhof" → "Nauen".
+ * Ein „via …“ fällt weg, damit alle Fahrten zum selben Ziel in einer Gruppe landen.
+ */
 export function shortDestination(name: string): string {
   return name
+    .replace(VIA, "")
     .replace(/\s*\[[^\]]*\]/g, "")
     .replace(/\s*\(Berlin\)/g, "")
     .replace(/^(S\+U|S|U)\s+/, "")
-    .replace(/\s+Bhf$/, "")
+    .replace(/(\s+Bhf|,\s*Bahnhof)$/, "")
     .trim();
 }
 
@@ -65,6 +79,7 @@ function productRank(departures: Departure[]): number {
  * Eine Gruppe je Endstation, beschriftet mit der Himmelsrichtung, in der sie (Luftlinie ab
  * der Haltestelle) liegt. Sortiert im Uhrzeigersinn ab Norden, bei gleicher Richtung nach
  * Verkehrsmittel, dann nach Name; innerhalb einer Gruppe bleibt die Zeitfolge.
+ * Schleifenfahrten enden wieder an der Haltestelle und haben deshalb keine Himmelsrichtung.
  */
 export function groupByDestination(departures: Departure[], from: GeoPoint) {
   const groups = new Map<
@@ -78,7 +93,9 @@ export function groupByDestination(departures: Departure[], from: GeoPoint) {
     let group = groups.get(name);
     if (!group) {
       const sector =
-        !ring && d.destination ? Math.round(bearing(from, d.destination) / 45) % 8 : null;
+        !ring && d.destination && haversine(from, d.destination) >= MIN_COMPASS_DISTANCE_M
+          ? Math.round(bearing(from, d.destination) / 45) % 8
+          : null;
       const compass = sector === null ? null : COMPASS[sector];
       const label = compass
         ? `${compass.arrow} Richtung ${name} (${compass.name})`
