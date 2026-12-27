@@ -147,6 +147,7 @@ export default function StopDetail({
           {groups.map((group) => (
             <div key={group.name}>
               <h5 className="mb-1.5 border-b border-slate-100 pb-1 text-[11px] font-semibold text-slate-500">
+                {group.arrow && <span aria-hidden>{group.arrow} </span>}
                 {group.label}
               </h5>
               <ul className="space-y-1.5">

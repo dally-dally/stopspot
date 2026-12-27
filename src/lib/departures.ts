@@ -80,11 +80,12 @@ function productRank(departures: Departure[]): number {
  * der Haltestelle) liegt. Sortiert im Uhrzeigersinn ab Norden, bei gleicher Richtung nach
  * Verkehrsmittel, dann nach Name; innerhalb einer Gruppe bleibt die Zeitfolge.
  * Schleifenfahrten enden wieder an der Haltestelle und haben deshalb keine Himmelsrichtung.
+ * Der Pfeil ist vom Text getrennt, damit Screenreader ihn nicht vorlesen.
  */
 export function groupByDestination(departures: Departure[], from: GeoPoint) {
   const groups = new Map<
     string,
-    { name: string; label: string; order: number; departures: Departure[] }
+    { name: string; label: string; arrow: string | null; order: number; departures: Departure[] }
   >();
   for (const d of departures) {
     // Die „Endstation“ der Ringbahn ist ein beliebiger Punkt auf dem Ring
@@ -97,14 +98,16 @@ export function groupByDestination(departures: Departure[], from: GeoPoint) {
           ? Math.round(bearing(from, d.destination) / 45) % 8
           : null;
       const compass = sector === null ? null : COMPASS[sector];
-      const label = compass
-        ? `${compass.arrow} Richtung ${name} (${compass.name})`
-        : ring
-          ? name
-          : name
-            ? `Richtung ${name}`
-            : "Weitere";
-      group = { name, label, order: sector ?? COMPASS.length, departures: [] };
+      let label = name || "Weitere";
+      if (name && !ring) label = `Richtung ${name}`;
+      if (compass) label += ` (${compass.name})`;
+      group = {
+        name,
+        label,
+        arrow: compass?.arrow ?? null,
+        order: sector ?? COMPASS.length,
+        departures: [],
+      };
       groups.set(name, group);
     }
     group.departures.push(d);

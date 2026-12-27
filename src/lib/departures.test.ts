@@ -79,10 +79,10 @@ describe("groupByDestination", () => {
       ]),
       mexikoplatz,
     );
-    expect(groups.map((g) => [g.label, g.departures.length])).toEqual([
-      ["↑ Richtung Oranienburg (Norden)", 2],
-      ["→ Richtung Rathaus Zehlendorf (Osten)", 1],
-      ["↙ Richtung Steinstücken (Südwesten)", 1],
+    expect(groups.map((g) => [g.arrow, g.label, g.departures.length])).toEqual([
+      ["↑", "Richtung Oranienburg (Norden)", 2],
+      ["→", "Richtung Rathaus Zehlendorf (Osten)", 1],
+      ["↙", "Richtung Steinstücken (Südwesten)", 1],
     ]);
   });
 
@@ -134,6 +134,7 @@ describe("groupByDestination", () => {
       mexikoplatz,
     );
     expect(groups.map((g) => g.label)).toEqual(["Richtung Irgendwo", "Ringbahn S41 ⟳"]);
+    expect(groups.map((g) => g.arrow)).toEqual([null, null]);
   });
 });
 
