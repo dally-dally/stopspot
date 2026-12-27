@@ -9,11 +9,12 @@ import {
 } from "react";
 import type { AddressSearch } from "../hooks/useAddressSearch";
 import type { useStopDetails } from "../hooks/useStopDetails";
-import { formatDuration, lineStyle, walkMinutes } from "../lib/products";
+import { formatDuration, walkMinutes } from "../lib/products";
 import type { StopsProgress } from "../lib/stops";
 import type { GeoPoint, Place, Product, Stop, StopSource } from "../lib/types";
 import { cn } from "../utils/cn";
 import BottomSheet, { type Snap } from "./BottomSheet";
+import LineBadge from "./LineBadge";
 import { MapLoadingBar } from "./LoadingStatus";
 import MapView, { MapAttribution } from "./MapView";
 import { CREDITS, EmptyState, ErrorBox, LoadingSkeleton, SourceLabel } from "./Results";
@@ -302,12 +303,7 @@ function Summary({
         >
           <span aria-hidden>‹</span>
         </button>
-        <span
-          className="shrink-0 rounded px-2 py-1 text-xs font-bold"
-          style={lineStyle(departure.line, departure.product)}
-        >
-          {departure.line}
-        </span>
+        <LineBadge departure={departure} />
         <p className="min-w-0 flex-1 truncate text-[15px] font-semibold text-slate-900">
           {departure.direction}
         </p>

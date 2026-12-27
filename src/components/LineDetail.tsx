@@ -1,11 +1,9 @@
 import { useState } from "react";
 import type { LineView } from "../hooks/useLine";
 import { shortDestination } from "../lib/departures";
-import { lineStyle } from "../lib/products";
+import { formatClock } from "../lib/products";
 import { cn } from "../utils/cn";
-
-const clock = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) : "–";
+import LineBadge from "./LineBadge";
 
 /** All stops of one trip. The stops before boarding are collapsed. */
 export default function LineDetail({
@@ -26,19 +24,14 @@ export default function LineDetail({
       className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
     >
       <div className="flex items-center gap-3 border-b border-slate-100 p-4 max-lg:hidden">
-        <span
-          className="shrink-0 rounded px-2 py-1 text-xs font-bold"
-          style={lineStyle(departure.line, departure.product)}
-        >
-          {departure.line}
-        </span>
+        <LineBadge departure={departure} />
         <p className="min-w-0 flex-1 text-[15px] font-semibold text-slate-900">
           {departure.direction}
         </p>
         <button
           type="button"
           onClick={onClose}
-          className="shrink-0 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 max-lg:min-h-11 max-lg:px-3"
+          className="shrink-0 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
         >
           ‹ Abfahrten
         </button>
@@ -118,7 +111,7 @@ export default function LineDetail({
                   )}
                 >
                   {/* When boarding, the departure counts, not the arrival */}
-                  {clock(here ? boardingTime : stop.when)}
+                  {formatClock(here ? boardingTime : stop.when)}
                 </span>
               </li>
             );

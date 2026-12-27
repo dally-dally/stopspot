@@ -14,10 +14,10 @@ import {
   PRODUCT_META,
   formatDistance,
   formatDuration,
-  lineStyle,
   primaryProduct,
 } from "../lib/products";
 import { cn } from "../utils/cn";
+import LineBadge from "./LineBadge";
 import ProductFilter from "./ProductFilter";
 
 const CLOCK_TICK_MS = 10_000;
@@ -188,63 +188,74 @@ export default function StopDetail({
                 )}
               </div>
               <ul className="divide-y divide-slate-100">
-                {nextDepartures(group.departures, DEPARTURES_PER_DESTINATION).map((d, i) => {
-                  const via = viaStop(d.direction);
-                  const { clock, countdown } = departureTimes(d, now);
-                  const row = (
-                    <>
-                        <span
-                          className="w-12 shrink-0 truncate rounded px-1.5 py-[3px] text-center text-[11px] font-bold"
-                          style={lineStyle(d.line, d.product)}
-                        >
-                          {d.line}
-                        </span>
-                        <span
-                          className={cn(
-                            "w-[4.5rem] shrink-0 text-xs tabular-nums",
-                            d.cancelled ? "text-slate-400 line-through" : "text-slate-600",
-                          )}
-                        >
-                          {clock}
-                          {!d.cancelled && d.delay != null && d.delay > 0 && (
-                            <span className="ml-1 text-rose-600">+{d.delay}</span>
-                          )}
-                        </span>
-                        <span className="min-w-0 flex-1 truncate text-xs text-slate-500">
-                          {d.cancelled && <span className="text-rose-600">fällt aus </span>}
-                          {via && `via ${via}`}
-                        </span>
-                        <span className="shrink-0 text-right text-xs font-semibold tabular-nums text-slate-900">
-                          {countdown}
-                        </span>
-                    </>
-                  );
-                  return (
-                    <li key={i} className="text-sm">
-                      {d.trip ? (
-                        <button
-                          type="button"
-                          onClick={() => onOpenLine(d)}
-                          title="Linienverlauf anzeigen"
-                          className="-mx-1.5 flex w-[calc(100%+0.75rem)] items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left transition hover:bg-slate-100 active:bg-slate-200 max-lg:min-h-10"
-                        >
-                          {row}
-                          <span aria-hidden className="shrink-0 text-base text-slate-500">
-                            ›
-                          </span>
-                        </button>
-                      ) : (
-                        <div className="flex items-center gap-2.5 py-1.5 max-lg:min-h-10">{row}</div>
-                      )}
-                    </li>
-                  );
-                })}
+                {nextDepartures(group.departures, DEPARTURES_PER_DESTINATION).map((d, i) => (
+                  <DepartureRow key={i} departure={d} now={now} onOpenLine={onOpenLine} />
+                ))}
               </ul>
             </div>
           ))}
         </div>
       </div>
     </section>
+  );
+}
+
+/** Opens the line if the trip can be looked up. */
+function DepartureRow({
+  departure: d,
+  now,
+  onOpenLine,
+}: {
+  departure: Departure;
+  now: number;
+  onOpenLine: (departure: Departure) => void;
+}) {
+  const via = viaStop(d.direction);
+  const { clock, countdown } = departureTimes(d, now);
+  const row = (
+    <>
+      <LineBadge
+        departure={d}
+        className="w-12 truncate px-1.5 py-[3px] text-center text-[11px]"
+      />
+      <span
+        className={cn(
+          "w-[4.5rem] shrink-0 text-xs tabular-nums",
+          d.cancelled ? "text-slate-400 line-through" : "text-slate-600",
+        )}
+      >
+        {clock}
+        {!d.cancelled && d.delay != null && d.delay > 0 && (
+          <span className="ml-1 text-rose-600">+{d.delay}</span>
+        )}
+      </span>
+      <span className="min-w-0 flex-1 truncate text-xs text-slate-500">
+        {d.cancelled && <span className="text-rose-600">fällt aus </span>}
+        {via && `via ${via}`}
+      </span>
+      <span className="shrink-0 text-right text-xs font-semibold tabular-nums text-slate-900">
+        {countdown}
+      </span>
+    </>
+  );
+  return (
+    <li className="text-sm">
+      {d.trip ? (
+        <button
+          type="button"
+          onClick={() => onOpenLine(d)}
+          title="Linienverlauf anzeigen"
+          className="-mx-1.5 flex w-[calc(100%+0.75rem)] items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left transition hover:bg-slate-100 active:bg-slate-200 max-lg:min-h-10"
+        >
+          {row}
+          <span aria-hidden className="shrink-0 text-base text-slate-500">
+            ›
+          </span>
+        </button>
+      ) : (
+        <div className="flex items-center gap-2.5 py-1.5 max-lg:min-h-10">{row}</div>
+      )}
+    </li>
   );
 }
 

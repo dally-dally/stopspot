@@ -1,6 +1,7 @@
 import { BVG_TIMEOUT_MS, bvgCoolingDown, markBvgUnavailable } from "./bvgStatus";
 import { bearing, haversine } from "./geo";
 import { fetchJson, HttpError, isAbortError } from "./http";
+import { formatClock } from "./products";
 import {
   isProduct,
   PRODUCTS,
@@ -178,8 +179,8 @@ export function hasDeparted(d: Departure, now: number): boolean {
  */
 export function departureTimes(d: Departure, now: number) {
   const time = departureTime(d);
-  if (time === null) return { clock: "–", countdown: null };
-  const clock = new Date(time).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+  const clock = formatClock(time);
+  if (time === null) return { clock, countdown: null };
   const diff = Math.round((time - now) / 60_000);
   let countdown: string | null = null;
   if (!d.cancelled && diff < 60) countdown = diff <= 0 ? "jetzt" : `${diff} Min`;

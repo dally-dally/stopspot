@@ -75,6 +75,11 @@ export function formatDuration(sec: number): string {
   return `${Math.floor(min / 60)} Std ${min % 60} Min`;
 }
 
+export function formatClock(time: string | number | null): string {
+  if (time === null) return "–";
+  return new Date(time).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+}
+
 export function walkMinutes(meters: number): number {
   return Math.max(1, Math.round(meters / 80));
 }
