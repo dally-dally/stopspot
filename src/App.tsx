@@ -5,7 +5,7 @@ import MapView from "./components/MapView";
 import MobileLayout from "./components/MobileLayout";
 import { CREDITS, EmptyState, ErrorBox, LoadingSkeleton, SourceLabel } from "./components/Results";
 import SearchBox from "./components/SearchBox";
-import StopDetail from "./components/StopDetail";
+import DetailView from "./components/DetailView";
 import StopList from "./components/StopList";
 import { useAddressSearch } from "./hooks/useAddressSearch";
 import { DESKTOP_QUERY, PHONE_LANDSCAPE_QUERY, useMediaQuery } from "./hooks/useMediaQuery";
@@ -166,9 +166,10 @@ export default function App() {
         {filterPanel}
 
         {/* Results */}
-        <div className="space-y-3 p-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+        <div data-scroll className="space-y-3 p-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
           {selected && (
-            <StopDetail
+            <DetailView
+              key={selected.id}
               stop={selected}
               {...details}
               filters={filters}
@@ -210,14 +211,17 @@ export default function App() {
           stops={mapStops}
           selected={selected}
           route={details.route}
+          line={details.line}
           radius={radius}
           onSelect={setSelected}
           onPick={search.pickPoint}
         />
         {loadingStops && <MapLoadingBar />}
-        <div className="pointer-events-none absolute left-3 top-3 z-[1000] rounded-xl bg-white/90 px-3 py-2 text-[11px] font-medium text-slate-600 shadow-md backdrop-blur">
-          Tipp: Klick auf die Karte setzt den Startpunkt
-        </div>
+        {!details.line?.trip && (
+          <div className="pointer-events-none absolute left-3 top-3 z-[1000] rounded-xl bg-white/90 px-3 py-2 text-[11px] font-medium text-slate-600 shadow-md backdrop-blur">
+            Tipp: Klick auf die Karte setzt den Startpunkt
+          </div>
+        )}
       </main>
     </div>
   );

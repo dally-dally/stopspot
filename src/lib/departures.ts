@@ -1,9 +1,19 @@
 import { BVG_TIMEOUT_MS, bvgCoolingDown, markBvgUnavailable } from "./bvgStatus";
 import { bearing, haversine } from "./geo";
 import { fetchJson, HttpError, isAbortError } from "./http";
-import { isProduct, PRODUCTS, type Departure, type GeoPoint, type Product } from "./types";
+import { formatClock } from "./products";
+import {
+  isProduct,
+  PRODUCTS,
+  type Departure,
+  type DepartureHost,
+  type GeoPoint,
+  type Product,
+} from "./types";
 
 export interface BvgDeparture {
+  tripId?: string;
+  stop?: { id?: string };
   line?: { name?: string; product?: string };
   direction?: string;
   destination?: { name?: string; location?: { latitude?: number; longitude?: number } };
@@ -15,11 +25,15 @@ export interface BvgDeparture {
   cancelled?: boolean;
 }
 
-export function parseDepartures(data: BvgDeparture[] | { departures?: BvgDeparture[] }) {
+export function parseDepartures(
+  data: BvgDeparture[] | { departures?: BvgDeparture[] },
+  host: DepartureHost = "bvg",
+) {
   const list = Array.isArray(data) ? data : (data.departures ?? []);
   return list.map((d): Departure => {
     const { latitude: lat, longitude: lon } = d.destination?.location ?? {};
     return {
+      trip: d.tripId ? { id: d.tripId, host, boardingId: d.stop?.id ?? null } : null,
       line: d.line?.name ?? "?",
       product: isProduct(d.line?.product) ? d.line.product : null,
       direction: d.direction ?? d.destination?.name ?? "",
@@ -159,15 +173,18 @@ export function hasDeparted(d: Departure, now: number): boolean {
   return time !== null && time < now - 60_000;
 }
 
-export function departureLabel(d: Departure, now: number): string {
+/**
+ * Clock time and minutes until departure, shown in separate columns. There is no countdown for
+ * cancelled trips and from an hour ahead, where the clock time says more.
+ */
+export function departureTimes(d: Departure, now: number) {
   const time = departureTime(d);
-  if (time === null) return "–";
-  const hhmm = new Date(time).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
-  if (d.cancelled) return hhmm;
+  const clock = formatClock(time);
+  if (time === null) return { clock, countdown: null };
   const diff = Math.round((time - now) / 60_000);
-  if (diff <= 0) return `jetzt · ${hhmm}`;
-  if (diff < 60) return `${diff} Min · ${hhmm}`;
-  return hhmm;
+  let countdown: string | null = null;
+  if (!d.cancelled && diff < 60) countdown = diff <= 0 ? "jetzt" : `${diff} Min`;
+  return { clock, countdown };
 }
 
 /**
@@ -177,8 +194,6 @@ export function departureLabel(d: Departure, now: number): string {
 export function hasLiveDepartures(stopId: string): boolean {
   return /^9\d{8}$/.test(stopId);
 }
-
-type DepartureHost = "bvg" | "vbb";
 
 async function departuresFrom(
   host: DepartureHost,
@@ -195,7 +210,7 @@ async function departuresFrom(
     `https://v6.${host}.transport.rest/stops/${encodeURIComponent(stopId)}/departures` +
     `?duration=45&results=60&pretty=false${filter}`;
   try {
-    return parseDepartures(await fetchJson(url, { signal, timeout }));
+    return parseDepartures(await fetchJson(url, { signal, timeout }), host);
   } catch (e) {
     // 4xx only concerns this request (e.g. an unknown ID), not the whole API.
     const outage = !(e instanceof HttpError && e.status < 500);

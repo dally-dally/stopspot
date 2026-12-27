@@ -14,11 +14,12 @@ import type { StopsProgress } from "../lib/stops";
 import type { GeoPoint, Place, Product, Stop, StopSource } from "../lib/types";
 import { cn } from "../utils/cn";
 import BottomSheet, { type Snap } from "./BottomSheet";
+import LineBadge from "./LineBadge";
 import { MapLoadingBar } from "./LoadingStatus";
 import MapView, { MapAttribution } from "./MapView";
 import { CREDITS, EmptyState, ErrorBox, LoadingSkeleton, SourceLabel } from "./Results";
 import SearchBox from "./SearchBox";
-import StopDetail from "./StopDetail";
+import DetailView from "./DetailView";
 import StopList from "./StopList";
 
 type Details = ReturnType<typeof useStopDetails>;
@@ -124,6 +125,14 @@ export default function MobileLayout(props: Props) {
     listScroll.current = 0;
   }, [origin]);
 
+  // Opening a line → half height, so that the map with the line is visible
+  const lineId = details.line?.departure.trip?.id ?? null;
+  const [prevLineId, setPrevLineId] = useState(lineId);
+  if (lineId !== prevLineId) {
+    setPrevLineId(lineId);
+    if (lineId) setSnap(landscape ? "full" : "half");
+  }
+
   const insets = landscape ? { left: panel.width } : { bottom: heights[snap] };
 
   const summary = (
@@ -154,7 +163,8 @@ export default function MobileLayout(props: Props) {
     >
       {selected && (
         <div ref={detailRef} tabIndex={-1} className="p-4 pt-1 outline-none">
-          <StopDetail
+          <DetailView
+            key={selected.id}
             stop={selected}
             {...details}
             filters={props.filters}
@@ -190,6 +200,7 @@ export default function MobileLayout(props: Props) {
           stops={stops}
           selected={selected}
           route={details.route}
+          line={details.line}
           radius={props.radius}
           onSelect={select}
           onPick={props.onPick}
@@ -217,6 +228,7 @@ export default function MobileLayout(props: Props) {
               <div
                 ref={scrollRef}
                 id="results-panel"
+                data-scroll
                 className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-slate-100"
               >
                 {content}
@@ -279,7 +291,25 @@ function Summary({
   landscapeToggle?: { expanded: boolean; onToggle: () => void };
 }) {
   let body: ReactNode;
-  if (selected) {
+  if (details.line) {
+    const { departure } = details.line;
+    body = (
+      <>
+        <button
+          type="button"
+          onClick={details.closeLine}
+          aria-label="Zurück zu den Abfahrten"
+          className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-2xl leading-none text-slate-500 transition hover:bg-slate-100 active:bg-slate-200"
+        >
+          <span aria-hidden>‹</span>
+        </button>
+        <LineBadge departure={departure} />
+        <p className="min-w-0 flex-1 truncate text-[15px] font-semibold text-slate-900">
+          {departure.direction}
+        </p>
+      </>
+    );
+  } else if (selected) {
     const walk = details.route
       ? formatDuration(details.route.duration)
       : `≈ ${walkMinutes(selected.distance)} Min`;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addProducts,
-  departureLabel,
+  departureTimes,
   filterByProducts,
   groupByDestination,
   hasDeparted,
@@ -28,6 +28,7 @@ describe("parseDepartures", () => {
     };
     expect(parseDepartures(raw)).toEqual([
       {
+        trip: null,
         line: "U7",
         product: "subway",
         direction: "Rudow",
@@ -46,6 +47,12 @@ describe("parseDepartures", () => {
     const [d] = parseDepartures([{ line: { name: "X", product: "zeppelin" } }]);
     expect(d.product).toBeNull();
     expect(d.line).toBe("X");
+  });
+
+  it("remembers which instance knows the trip", () => {
+    const [d, without] = parseDepartures([{ tripId: "1|2", stop: { id: "300" } }, {}], "vbb");
+    expect(d.trip).toEqual({ id: "1|2", host: "vbb", boardingId: "300" });
+    expect(without.trip).toBeNull();
   });
 });
 
@@ -181,8 +188,9 @@ describe("departure time", () => {
 
   it("counts down with the given time", () => {
     const [d] = parseDepartures([{ when: planned, plannedWhen: planned }]);
-    expect(departureLabel(d, at("2026-10-11T12:02:00+02:00"))).toMatch(/^3 Min · /);
-    expect(departureLabel(d, at(planned))).toMatch(/^jetzt · /);
+    expect(departureTimes(d, at("2026-10-11T12:02:00+02:00")).countdown).toBe("3 Min");
+    expect(departureTimes(d, at(planned)).countdown).toBe("jetzt");
+    expect(departureTimes(d, at("2026-10-11T11:00:00+02:00")).countdown).toBeNull();
     expect(hasDeparted(d, at("2026-10-11T12:05:30+02:00"))).toBe(false);
     expect(hasDeparted(d, at("2026-10-11T12:06:30+02:00"))).toBe(true);
   });
@@ -190,7 +198,9 @@ describe("departure time", () => {
   it("marks cancelled trips and shows only the planned time", () => {
     const [d] = parseDepartures([{ when: null, plannedWhen: planned, cancelled: true }]);
     expect(d.cancelled).toBe(true);
-    expect(departureLabel(d, at("2026-10-11T12:02:00+02:00"))).toMatch(/^\d{2}:05$/);
+    const times = departureTimes(d, at("2026-10-11T12:02:00+02:00"));
+    expect(times.clock).toMatch(/^\d{2}:05$/);
+    expect(times.countdown).toBeNull();
   });
 });
 

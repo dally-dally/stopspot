@@ -6,6 +6,7 @@ import {
   Marker,
   NavigationControl,
   Popup,
+  type ExpressionSpecification,
   type GeoJSONSource,
   setWorkerUrl,
   type MapMouseEvent,
@@ -17,7 +18,8 @@ import type { GeoPoint, Product, Stop } from "../../lib/types";
 import { PRODUCTS } from "../../lib/types";
 import { PRODUCT_META, formatDistance, primaryProduct } from "../../lib/products";
 import { prefersReducedMotion } from "../../hooks/useMediaQuery";
-import type { Feature as GeoFeature, FeatureCollection, Geometry } from "geojson";
+import type { FeatureCollection } from "geojson";
+import { collection, lineFeatures, type Feature } from "./features";
 import { BERLIN, TOUCH_TARGET, type MapViewProps } from "./types";
 
 setWorkerUrl(workerUrl);
@@ -91,12 +93,6 @@ function addStopIcons(map: MlMap) {
 
 /* -------------------------------------------------------------- GeoJSON */
 
-type Feature = GeoFeature<Geometry, Record<string, unknown>>;
-const collection = (features: Feature[]): FeatureCollection => ({
-  type: "FeatureCollection",
-  features,
-});
-
 function stopFeatures(stops: Stop[], selectedId: string | undefined) {
   return collection(
     stops.map((s) => {
@@ -135,7 +131,7 @@ function setData(map: MlMap, source: string, data: FeatureCollection | Feature) 
 
 /** Our own layers; radius below the street names, route and stops at the very top. */
 function addLayers(map: MlMap) {
-  for (const id of ["radius", "route", "stops"]) map.addSource(id, { type: "geojson", data: EMPTY });
+  for (const id of ["radius", "route", "stops", "line", "line-stops"]) map.addSource(id, { type: "geojson", data: EMPTY });
   const firstLabel = map.getStyle().layers.find((l) => l.type === "symbol")?.id;
 
   map.addLayer(
@@ -169,6 +165,53 @@ function addLayers(map: MlMap) {
     source: "route",
     layout: { "line-cap": "round", "line-join": "round" },
     paint: { "line-color": "#2563eb", "line-width": 5, "line-opacity": 0.95 },
+  });
+  const faded = (value: number) =>
+    ["case", ["get", "passed"], value, 1] as ExpressionSpecification;
+  map.addLayer({
+    id: "line-casing",
+    type: "line",
+    source: "line",
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": "#fff", "line-width": 9, "line-opacity": faded(0.6) },
+  });
+  map.addLayer({
+    id: "line-path",
+    type: "line",
+    source: "line",
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": ["get", "color"], "line-width": 5, "line-opacity": faded(0.35) },
+  });
+  map.addLayer({
+    id: "line-stops",
+    type: "circle",
+    source: "line-stops",
+    paint: {
+      "circle-radius": ["case", ["get", "here"], 8, 4],
+      "circle-color": "#fff",
+      "circle-stroke-color": ["get", "color"],
+      "circle-stroke-width": ["case", ["get", "here"], 5, 2.5],
+      "circle-stroke-opacity": faded(0.4),
+    },
+  });
+  map.addLayer({
+    id: "line-labels",
+    type: "symbol",
+    source: "line-stops",
+    layout: {
+      "text-field": ["get", "name"],
+      "text-font": ["Noto Sans Regular"],
+      "text-size": 12,
+      "text-variable-anchor": ["left", "right", "top", "bottom"],
+      "text-radial-offset": 0.9,
+      "symbol-sort-key": ["get", "sort"],
+    },
+    paint: {
+      "text-color": "#0f172a",
+      "text-halo-color": "#fff",
+      "text-halo-width": 1.5,
+      "text-opacity": faded(0.55),
+    },
   });
   map.addLayer({
     id: "stops",
@@ -213,6 +256,7 @@ export default function MapLibreMap({
   selected,
   route,
   radius,
+  line,
   onSelect,
   onPick,
   insets = {},
@@ -223,9 +267,9 @@ export default function MapLibreMap({
   const [map, setMap] = useState<MlMap | null>(null);
 
   // Event handlers are registered once and read the current values from here.
-  const latest = useRef({ stops, onSelect, onPick, touch, insets });
+  const latest = useRef({ stops, onSelect, onPick, touch, insets, line });
   useEffect(() => {
-    latest.current = { stops, onSelect, onPick, touch, insets };
+    latest.current = { stops, onSelect, onPick, touch, insets, line };
   });
 
   // Create the map
@@ -255,6 +299,8 @@ export default function MapLibreMap({
 
     // Tap: nearest stop within the tap area, otherwise set the origin.
     m.on("click", (e: MapMouseEvent) => {
+      // While looking at a line, a stray tap must not move the origin and throw the view away
+      if (latest.current.line?.trip) return;
       const r = latest.current.touch ? TOUCH_TARGET / 2 : 16;
       const hits = m.queryRenderedFeatures(
         [
@@ -317,10 +363,19 @@ export default function MapLibreMap({
     };
   }, [map, showAttribution, touch]);
 
-  // Stops
+  // Stops. They and the route stay until there is a line to show instead.
+  const lineOpen = !!line?.trip;
   useEffect(() => {
-    if (map) setData(map, "stops", stopFeatures(stops, selected?.id));
-  }, [map, stops, selected]);
+    if (map) setData(map, "stops", lineOpen ? EMPTY : stopFeatures(stops, selected?.id));
+  }, [map, stops, selected, lineOpen]);
+
+  // Line of a departure
+  useEffect(() => {
+    if (!map) return;
+    const features = line ? lineFeatures(line) : null;
+    setData(map, "line", features?.path ?? EMPTY);
+    setData(map, "line-stops", features?.stops ?? EMPTY);
+  }, [map, line]);
 
   // Origin and radius
   useEffect(() => {
@@ -343,7 +398,7 @@ export default function MapLibreMap({
     setData(
       map,
       "route",
-      route
+      route && !lineOpen
         ? {
             type: "Feature",
             geometry: { type: "LineString", coordinates: route.coords.map(([lat, lon]) => [lon, lat]) },
@@ -353,16 +408,26 @@ export default function MapLibreMap({
     );
     // Straight line (routing unavailable) dotted
     map.setPaintProperty("route-line", "line-dasharray", route?.fallback ? [0, 2] : [1, 0]);
-  }, [map, route]);
+  }, [map, route, lineOpen]);
 
   // Camera: fit the route if there is one, otherwise fly to the origin
   const sidePanel = (insets.left ?? 0) > 0;
+  // The line is fitted once per trip, not again on every refresh of its times
+  const linePath = line?.trip ? line.departure.trip?.id : null;
   useEffect(() => {
     if (!map) return;
     // Only the value at the time of the change counts – dragging the sheet does not move the map.
     const { bottom = 0, left = 0 } = latest.current.insets;
     const animate = !prefersReducedMotion();
-    if (route && route.coords.length > 1) {
+    const path = latest.current.line?.trip?.path;
+    if (linePath && path) {
+      const bounds = new LngLatBounds();
+      for (const point of path) bounds.extend(point);
+      map.fitBounds(bounds, {
+        padding: { top: touch ? 90 : 40, left: 40 + left, right: 100, bottom: 40 + bottom },
+        animate,
+      });
+    } else if (route && route.coords.length > 1) {
       const bounds = new LngLatBounds();
       for (const [lat, lon] of route.coords) bounds.extend([lon, lat]);
       map.fitBounds(bounds, {
@@ -382,7 +447,7 @@ export default function MapLibreMap({
       else map.easeTo({ ...camera, duration: 0 });
     }
     // Side panel appears/disappears on rotation → fit again
-  }, [map, origin, route, sidePanel]);
+  }, [map, origin, route, sidePanel, linePath, touch]);
 
   return <div ref={containerRef} className="h-full w-full bg-slate-200" />;
 }
