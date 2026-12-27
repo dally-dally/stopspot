@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { departureLabel, hasDeparted, hasLiveDepartures, parseDepartures } from "./departures";
+import {
+  departureLabel,
+  groupByDestination,
+  hasDeparted,
+  hasLiveDepartures,
+  parseDepartures,
+  shortDestination,
+} from "./departures";
 
 describe("parseDepartures", () => {
   it("akzeptiert Array und {departures}-Objekt, rechnet Verspätung in Minuten", () => {
@@ -20,6 +27,7 @@ describe("parseDepartures", () => {
         line: "U7",
         product: "subway",
         direction: "Rudow",
+        destination: null,
         when: "2026-10-11T12:05:00+02:00",
         plannedWhen: "2026-10-11T12:03:00+02:00",
         delay: 2,
@@ -34,6 +42,46 @@ describe("parseDepartures", () => {
     const [d] = parseDepartures([{ line: { name: "X", product: "zeppelin" } }]);
     expect(d.product).toBeNull();
     expect(d.line).toBe("X");
+  });
+});
+
+it("kürzt Endstationen für die Überschrift", () => {
+  expect(shortDestination("S+U Alexanderplatz Bhf (Berlin)")).toBe("Alexanderplatz");
+  expect(shortDestination("S Oranienburg Bhf")).toBe("Oranienburg");
+  expect(shortDestination("S+U Berlin Hauptbahnhof [Gleis 1-8]")).toBe("Berlin Hauptbahnhof");
+  expect(shortDestination("Steinstücken")).toBe("Steinstücken");
+});
+
+describe("groupByDestination", () => {
+  const mexikoplatz = { lat: 52.4372, lon: 13.2321 };
+  const to = (direction: string, latitude: number, longitude: number) => ({
+    direction,
+    destination: { location: { latitude, longitude } },
+  });
+
+  it("gruppiert je Endstation mit Himmelsrichtung, im Uhrzeigersinn ab Norden", () => {
+    const groups = groupByDestination(
+      parseDepartures([
+        to("Steinstücken", 52.38905, 13.12988),
+        to("S Oranienburg Bhf", 52.7537, 13.2497),
+        to("Rathaus Zehlendorf", 52.4333, 13.2589),
+        to("S Oranienburg Bhf", 52.7537, 13.2497),
+      ]),
+      mexikoplatz,
+    );
+    expect(groups.map((g) => [g.label, g.departures.length])).toEqual([
+      ["↑ Richtung Oranienburg (Norden)", 2],
+      ["→ Richtung Rathaus Zehlendorf (Osten)", 1],
+      ["↙ Richtung Steinstücken (Südwesten)", 1],
+    ]);
+  });
+
+  it("lässt die Himmelsrichtung bei Ringbahn und fehlenden Koordinaten weg", () => {
+    const groups = groupByDestination(
+      parseDepartures([{ direction: "Irgendwo" }, to("Ringbahn S41 ⟳", 52.6, 13.4)]),
+      mexikoplatz,
+    );
+    expect(groups.map((g) => g.label)).toEqual(["Richtung Irgendwo", "Ringbahn S41 ⟳"]);
   });
 });
 

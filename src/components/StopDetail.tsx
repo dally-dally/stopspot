@@ -1,9 +1,10 @@
 import { useNow } from "../hooks/useNow";
-import { departureLabel, hasDeparted } from "../lib/departures";
+import { departureLabel, groupByDestination, hasDeparted } from "../lib/departures";
 import type { Departure, Route, Stop } from "../lib/types";
 import { PRODUCT_META, formatDistance, formatDuration, primaryProduct } from "../lib/products";
 
 const CLOCK_TICK_MS = 10_000;
+const DEPARTURES_PER_DIRECTION = 3;
 
 export default function StopDetail({
   stop,
@@ -27,6 +28,7 @@ export default function StopDetail({
   const meta = PRODUCT_META[primaryProduct(stop.products)];
   const now = useNow(CLOCK_TICK_MS);
   const upcoming = departures.filter((d) => !hasDeparted(d, now));
+  const groups = groupByDestination(upcoming, stop);
 
   return (
     <section
@@ -110,34 +112,42 @@ export default function StopDetail({
         )}
 
         {/* Mobil scrollt das Sheet als Ganzes – keine verschachtelte Scrollfläche */}
-        <ul className="max-h-64 space-y-1.5 overflow-y-auto pr-1 max-lg:max-h-none max-lg:overflow-visible max-lg:pr-0">
-          {upcoming.map((d, i) => (
-            <li key={i} className="flex items-center gap-2.5 text-sm">
-              <span
-                className="w-12 shrink-0 truncate rounded px-1.5 py-[3px] text-center text-[11px] font-bold text-white"
-                style={{
-                  backgroundColor: d.product ? PRODUCT_META[d.product].color : "#64748b",
-                }}
-              >
-                {d.line}
-              </span>
-              <span className="min-w-0 flex-1 truncate text-slate-700">{d.direction}</span>
-              <span className="shrink-0 text-right text-xs font-medium text-slate-900">
-                {d.cancelled ? (
-                  <>
-                    <s className="text-slate-400">{departureLabel(d, now)}</s>
-                    <span className="ml-1 text-rose-600">fällt aus</span>
-                  </>
-                ) : (
-                  departureLabel(d, now)
-                )}
-                {!d.cancelled && d.delay != null && d.delay > 0 && (
-                  <span className="ml-1 text-rose-600">+{d.delay}</span>
-                )}
-              </span>
-            </li>
+        <div className="max-h-80 space-y-3 overflow-y-auto pr-1 max-lg:max-h-none max-lg:overflow-visible max-lg:pr-0">
+          {groups.map((group) => (
+            <div key={group.name}>
+              <h5 className="mb-1.5 border-b border-slate-100 pb-1 text-[11px] font-semibold text-slate-500">
+                {group.label}
+              </h5>
+              <ul className="space-y-1.5">
+                {group.departures.slice(0, DEPARTURES_PER_DIRECTION).map((d, i) => (
+                  <li key={i} className="flex items-center gap-2.5 text-sm">
+                    <span
+                      className="w-12 shrink-0 truncate rounded px-1.5 py-[3px] text-center text-[11px] font-bold text-white"
+                      style={{
+                        backgroundColor: d.product ? PRODUCT_META[d.product].color : "#64748b",
+                      }}
+                    >
+                      {d.line}
+                    </span>
+                    <span className="ml-auto shrink-0 text-right text-xs font-medium text-slate-900">
+                      {d.cancelled ? (
+                        <>
+                          <s className="text-slate-400">{departureLabel(d, now)}</s>
+                          <span className="ml-1 text-rose-600">fällt aus</span>
+                        </>
+                      ) : (
+                        departureLabel(d, now)
+                      )}
+                      {!d.cancelled && d.delay != null && d.delay > 0 && (
+                        <span className="ml-1 text-rose-600">+{d.delay}</span>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
-        </ul>
+        </div>
       </div>
     </section>
   );

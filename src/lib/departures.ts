@@ -1,11 +1,12 @@
 import { BVG_TIMEOUT_MS, bvgCoolingDown, markBvgUnavailable } from "./bvgStatus";
+import { bearing } from "./geo";
 import { fetchJson, HttpError, isAbortError } from "./http";
-import { isProduct, type Departure } from "./types";
+import { isProduct, type Departure, type GeoPoint } from "./types";
 
 export interface BvgDeparture {
   line?: { name?: string; product?: string };
   direction?: string;
-  destination?: { name?: string };
+  destination?: { name?: string; location?: { latitude?: number; longitude?: number } };
   when?: string | null;
   plannedWhen?: string | null;
   delay?: number | null;
@@ -16,17 +17,76 @@ export interface BvgDeparture {
 
 export function parseDepartures(data: BvgDeparture[] | { departures?: BvgDeparture[] }) {
   const list = Array.isArray(data) ? data : (data.departures ?? []);
-  return list.map(
-    (d): Departure => ({
+  return list.map((d): Departure => {
+    const { latitude: lat, longitude: lon } = d.destination?.location ?? {};
+    return {
       line: d.line?.name ?? "?",
       product: isProduct(d.line?.product) ? d.line.product : null,
       direction: d.direction ?? d.destination?.name ?? "",
+      destination: lat != null && lon != null ? { lat, lon } : null,
       when: d.when ?? null,
       plannedWhen: d.plannedWhen ?? null,
       delay: typeof d.delay === "number" ? Math.round(d.delay / 60) : null,
       platform: d.platform ?? null,
       cancelled: d.cancelled === true,
-    }),
+    };
+  });
+}
+
+const COMPASS = [
+  { arrow: "↑", name: "Norden" },
+  { arrow: "↗", name: "Nordosten" },
+  { arrow: "→", name: "Osten" },
+  { arrow: "↘", name: "Südosten" },
+  { arrow: "↓", name: "Süden" },
+  { arrow: "↙", name: "Südwesten" },
+  { arrow: "←", name: "Westen" },
+  { arrow: "↖", name: "Nordwesten" },
+] as const;
+
+/** "S+U Alexanderplatz Bhf (Berlin) [Gleis 1-8]" → "Alexanderplatz" */
+export function shortDestination(name: string): string {
+  return name
+    .replace(/\s*\[[^\]]*\]/g, "")
+    .replace(/\s*\(Berlin\)/g, "")
+    .replace(/^(S\+U|S|U)\s+/, "")
+    .replace(/\s+Bhf$/, "")
+    .trim();
+}
+
+/**
+ * Eine Gruppe je Endstation, beschriftet mit der Himmelsrichtung, in der sie (Luftlinie ab
+ * der Haltestelle) liegt. Sortiert im Uhrzeigersinn ab Norden, damit die Reihenfolge beim
+ * Aktualisieren stabil bleibt; innerhalb einer Gruppe bleibt die Zeitfolge.
+ */
+export function groupByDestination(departures: Departure[], from: GeoPoint) {
+  const groups = new Map<
+    string,
+    { name: string; label: string; order: number; departures: Departure[] }
+  >();
+  for (const d of departures) {
+    // Die „Endstation“ der Ringbahn ist ein beliebiger Punkt auf dem Ring
+    const ring = d.direction.startsWith("Ringbahn");
+    const name = ring ? d.direction : shortDestination(d.direction);
+    let group = groups.get(name);
+    if (!group) {
+      const sector =
+        !ring && d.destination ? Math.round(bearing(from, d.destination) / 45) % 8 : null;
+      const compass = sector === null ? null : COMPASS[sector];
+      const label = compass
+        ? `${compass.arrow} Richtung ${name} (${compass.name})`
+        : ring
+          ? name
+          : name
+            ? `Richtung ${name}`
+            : "Weitere";
+      group = { name, label, order: sector ?? COMPASS.length, departures: [] };
+      groups.set(name, group);
+    }
+    group.departures.push(d);
+  }
+  return [...groups.values()].sort(
+    (a, b) => a.order - b.order || a.name.localeCompare(b.name, "de"),
   );
 }
 
@@ -70,7 +130,7 @@ async function departuresFrom(
 ): Promise<Departure[]> {
   const url =
     `https://v6.${host}.transport.rest/stops/${encodeURIComponent(stopId)}/departures` +
-    `?duration=45&results=12&pretty=false`;
+    `?duration=45&results=60&pretty=false`;
   try {
     return parseDepartures(await fetchJson(url, { signal, timeout }));
   } catch (e) {

@@ -39,6 +39,8 @@ export interface Departure {
   line: string;
   product: Product | null;
   direction: string;
+  /** Endstation, falls die Schnittstelle sie mitliefert */
+  destination: GeoPoint | null;
   when: string | null;
   plannedWhen: string | null;
   delay: number | null;
