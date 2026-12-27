@@ -1,7 +1,7 @@
 import { useNow } from "../hooks/useNow";
 import { usePinnedDestinations } from "../hooks/usePinnedDestinations";
 import {
-  departureLabel,
+  departureTimes,
   groupByDestination,
   hasDeparted,
   hasLiveDepartures,
@@ -187,9 +187,10 @@ export default function StopDetail({
                   />
                 )}
               </div>
-              <ul className="space-y-1.5">
+              <ul className="divide-y divide-slate-100">
                 {nextDepartures(group.departures, DEPARTURES_PER_DESTINATION).map((d, i) => {
                   const via = viaStop(d.direction);
+                  const { clock, countdown } = departureTimes(d, now);
                   const row = (
                     <>
                         <span
@@ -198,21 +199,23 @@ export default function StopDetail({
                         >
                           {d.line}
                         </span>
-                        {via && (
-                          <span className="min-w-0 truncate text-xs text-slate-500">via {via}</span>
-                        )}
-                        <span className="ml-auto shrink-0 text-right text-xs font-medium text-slate-900">
-                          {d.cancelled ? (
-                            <>
-                              <s className="text-slate-400">{departureLabel(d, now)}</s>
-                              <span className="ml-1 text-rose-600">fällt aus</span>
-                            </>
-                          ) : (
-                            departureLabel(d, now)
+                        <span
+                          className={cn(
+                            "w-[4.5rem] shrink-0 text-xs tabular-nums",
+                            d.cancelled ? "text-slate-400 line-through" : "text-slate-600",
                           )}
+                        >
+                          {clock}
                           {!d.cancelled && d.delay != null && d.delay > 0 && (
                             <span className="ml-1 text-rose-600">+{d.delay}</span>
                           )}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate text-xs text-slate-500">
+                          {d.cancelled && <span className="text-rose-600">fällt aus </span>}
+                          {via && `via ${via}`}
+                        </span>
+                        <span className="shrink-0 text-right text-xs font-semibold tabular-nums text-slate-900">
+                          {countdown}
                         </span>
                     </>
                   );
@@ -223,15 +226,15 @@ export default function StopDetail({
                           type="button"
                           onClick={() => onOpenLine(d)}
                           title="Linienverlauf anzeigen"
-                          className="-mx-1.5 flex w-[calc(100%+0.75rem)] items-center gap-2.5 rounded-lg px-1.5 py-0.5 text-left transition hover:bg-slate-100 active:bg-slate-200 max-lg:min-h-10"
+                          className="-mx-1.5 flex w-[calc(100%+0.75rem)] items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left transition hover:bg-slate-100 active:bg-slate-200 max-lg:min-h-10"
                         >
                           {row}
-                          <span aria-hidden className="shrink-0 text-slate-400">
+                          <span aria-hidden className="shrink-0 text-base text-slate-500">
                             ›
                           </span>
                         </button>
                       ) : (
-                        <div className="flex items-center gap-2.5">{row}</div>
+                        <div className="flex items-center gap-2.5 py-1.5 max-lg:min-h-10">{row}</div>
                       )}
                     </li>
                   );

@@ -172,15 +172,18 @@ export function hasDeparted(d: Departure, now: number): boolean {
   return time !== null && time < now - 60_000;
 }
 
-export function departureLabel(d: Departure, now: number): string {
+/**
+ * Clock time and minutes until departure, shown in separate columns. There is no countdown for
+ * cancelled trips and from an hour ahead, where the clock time says more.
+ */
+export function departureTimes(d: Departure, now: number) {
   const time = departureTime(d);
-  if (time === null) return "–";
-  const hhmm = new Date(time).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
-  if (d.cancelled) return hhmm;
+  if (time === null) return { clock: "–", countdown: null };
+  const clock = new Date(time).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
   const diff = Math.round((time - now) / 60_000);
-  if (diff <= 0) return `jetzt · ${hhmm}`;
-  if (diff < 60) return `${diff} Min · ${hhmm}`;
-  return hhmm;
+  let countdown: string | null = null;
+  if (!d.cancelled && diff < 60) countdown = diff <= 0 ? "jetzt" : `${diff} Min`;
+  return { clock, countdown };
 }
 
 /**
